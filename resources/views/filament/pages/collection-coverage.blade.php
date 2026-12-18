@@ -3,11 +3,12 @@
         $project = \Filament\Facades\Filament::getTenant()->fresh();
         $sources = $project->sources()->orderBy('name')->get();
         $pending = $project->runs()->whereIn('status', ['waiting','queued','running'])->get(['source_id','kind','status'])->groupBy('source_id');
-        $minimumArchiveTurns = $sources->sum(function ($source) {
+        $archiveTurnsBySource = $sources->map(function ($source) {
             $progress = $source->archive_progress ?? [];
             $pages = count($source->configuration['archive_urls'] ?? []);
             return max(0, $pages - ($progress['page'] ?? 0)) + max(0, (int) ceil(count($progress['remaining'] ?? []) / 5) - 1);
         });
+        $minimumArchiveTurns = $archiveTurnsBySource->sum();
     @endphp
     <x-filament::section heading="Collection schedule">
         <p>{{ $project->is_active ? 'Active' : 'Paused' }} · Every {{ $project->refresh_minutes }} minutes · Starts {{ $project->collection_starts_at?->format('Y-m-d H:i') ?? 'when active' }}</p>
@@ -18,8 +19,8 @@
         <p>{{ $sources->filter(fn ($s) => ($s->archive_progress['status'] ?? '') === 'traversed')->count() }} of {{ $sources->count() }} sources have traversed all configured archive pages. Publishers may have additional material outside those pages.</p>
         @if ($project->collection_deadline && $minimumArchiveTurns > 0)
             <p>At least {{ $minimumArchiveTurns }} archive batches remain. New pages can require multiple batches.</p>
-            @if ($minimumArchiveTurns > max(0, ceil(now()->diffInMinutes($project->collection_deadline, false))))
-                <p role="status">Deadline at risk: the known archive work exceeds the remaining minute-by-minute scheduler turns, even before other projects receive a turn.</p>
+            @if (($archiveTurnsBySource->max() ?? 0) > 1 + max(0, ceil(now()->diffInMinutes($project->collection_deadline, false))))
+                <p role="status">Deadline at risk: one source needs more archive batches than the remaining scheduler checks can plan.</p>
             @endif
         @endif
         <div style="overflow-x:auto"><table style="width:100%;text-align:left">

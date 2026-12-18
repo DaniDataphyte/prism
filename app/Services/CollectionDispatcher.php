@@ -38,6 +38,7 @@ class CollectionDispatcher
             $due = ! $project->next_collection_at?->isFuture();
             $outstanding = $project->runs()->whereIn('status', ['waiting', 'queued', 'running'])
                 ->get(['source_id', 'kind'])->keyBy(fn ($run) => $run->source_id.':'.$run->kind);
+            $plannedAt = now();
             $count = 0;
             foreach ($project->sources()->where('is_enabled', true)->where('paused_by_editor', false)->get() as $source) {
                 $kinds = ($due || $manual) ? ['refresh'] : [];
@@ -49,7 +50,7 @@ class CollectionDispatcher
                     if ($outstanding->has($source->id.':'.$kind)) {
                         continue;
                     }
-                    $project->runs()->create(['source_id' => $source->id, 'requested_by' => $userId, 'config_version' => $project->config_version, 'status' => 'waiting', 'kind' => $kind]);
+                    $project->runs()->create(['created_at' => $plannedAt, 'source_id' => $source->id, 'requested_by' => $userId, 'config_version' => $project->config_version, 'status' => 'waiting', 'kind' => $kind]);
                     $count++;
                 }
             }

@@ -7,6 +7,7 @@ use App\Exceptions\ScraperException;
 use App\Models\CollectionRun;
 use App\Models\Project;
 use App\Models\Source;
+use App\Services\CollectionDispatcher;
 use App\Services\EntryIngestor;
 use App\Services\ScraperRunner;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -39,6 +40,8 @@ class CollectSource implements ShouldQueue
         }
         if ($run->project->collection_starts_at?->isFuture() || $run->project->collection_deadline?->isPast() || ! $run->project->is_active || ! $run->source->is_enabled || $run->source->paused_by_editor || $run->config_version !== $run->project->config_version) {
             $run->update(['status' => 'cancelled', 'finished_at' => now(), 'error' => 'Collection paused or project configuration changed.']);
+
+            app(CollectionDispatcher::class)->admit();
 
             return;
         }
@@ -78,11 +81,15 @@ class CollectSource implements ShouldQueue
             });
         } catch (ScraperBusy $busy) {
             $run->update(['status' => 'waiting', 'started_at' => null]);
+
+            return;
         } catch (\Throwable $error) {
             $run->update(['error' => Str::limit($error->getMessage(), 2000), 'diagnostics' => $error instanceof ScraperException ? $error->diagnostics : []]);
             $run->source->update(['last_diagnostics' => $error instanceof ScraperException ? $error->diagnostics : [], 'health' => 'failed', 'last_error' => Str::limit($error->getMessage(), 2000), 'last_checked_at' => now()]);
             throw $error;
         }
+
+        app(CollectionDispatcher::class)->admit();
     }
 
     public function failed(?\Throwable $exception): void
@@ -99,5 +106,6 @@ class CollectSource implements ShouldQueue
                 $source->update(['archive_progress' => array_merge(['page' => 0], $source->archive_progress ?? [], ['status' => 'blocked', 'error' => $error])]);
             }
         });
+        app(CollectionDispatcher::class)->admit();
     }
 }
