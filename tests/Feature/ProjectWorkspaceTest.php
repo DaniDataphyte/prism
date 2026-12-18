@@ -122,6 +122,22 @@ class ProjectWorkspaceTest extends TestCase
         $this->assertSame('2026-08-01 14:30:00', $project->starts_on->toDateTimeString());
     }
 
+    public function test_application_interval_updates_both_projects_and_restores_their_schedules(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::bootCurrentPanel();
+        $planned = now()->startOfMinute();
+        $this->first->update(['refresh_minutes' => 120, 'next_collection_at' => $planned->copy()->addMinutes(120)]);
+        Livewire::test(ListProjects::class)->callAction('collectionSettings', data: ['refresh_minutes' => 0])->assertHasActionErrors(['refresh_minutes']);
+        Livewire::test(ListProjects::class)->callAction('collectionSettings', data: ['refresh_minutes' => 10])->assertHasNoActionErrors();
+        $this->assertSame(10, $this->first->fresh()->refresh_minutes);
+        $this->assertSame(10, $this->second->fresh()->refresh_minutes);
+        $this->assertTrue($planned->copy()->addMinutes(10)->eq($this->first->fresh()->next_collection_at));
+        Livewire::test(ListProjects::class)->callAction('collectionSettings', data: ['refresh_minutes' => null])->assertHasNoActionErrors();
+        $this->assertSame(120, $this->first->fresh()->refresh_minutes);
+        $this->assertSame(60, $this->second->fresh()->refresh_minutes);
+    }
+
     public function test_directory_shows_compact_projects_and_opens_a_workspace(): void
     {
         $url = ProjectResource::workspaceUrl($this->first);

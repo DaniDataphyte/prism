@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Pages\Exports;
 use App\Filament\Resources\Entries\EntryResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Sources\SourceResource;
 use Filament\Facades\Filament;
 use Filament\Widgets\StatsOverviewWidget;
@@ -35,7 +36,8 @@ class Metrics extends StatsOverviewWidget
             Stat::make('Last finished refresh', $last?->ended ? Carbon::parse($last->ended)->format('d M H:i').' UTC' : 'Awaiting first pass')
                 ->description($last ? "{$last->sources} source runs · {$last->changed} new or updated · {$last->unchanged_count} unchanged · {$last->exceptions} partial, failed or cancelled" : 'Updates after the source runs finish'),
             Stat::make('Next refresh', $scheduled ? ($next?->isFuture() ? $next->format('d M H:i').' UTC' : 'Due now') : 'Unscheduled')
-                ->description("Every {$project->refresh_minutes} minutes"),
+                ->description("Every {$project->refresh_minutes} minutes")
+                ->url(auth()->user()?->role === 'admin' ? ProjectResource::getUrl('index', ['action' => 'collectionSettings'], panel: 'admin', tenant: null) : null),
             Stat::make('Sources needing attention', $project->sources()->whereIn('health', ['failed', 'attention', 'untested'])->count())->description('Within this project')->descriptionIcon('heroicon-o-globe-alt')->color('danger')->url(SourceResource::getUrl()),
         ];
     }

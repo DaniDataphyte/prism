@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Projects\Pages;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Entry;
 use App\Models\Project;
+use App\Services\CollectionSettings;
+use Filament\Actions\Action;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Pages\Page;
 use Livewire\Attributes\Url;
 use Livewire\WithPagination;
@@ -33,6 +36,25 @@ class ListProjects extends Page
     public function getSubheading(): ?string
     {
         return 'Choose a workspace to review entries, manage collection, and publish approved data.';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('collectionSettings')->label('Collection settings')
+                ->visible(fn () => auth()->user()?->role === 'admin')
+                ->fillForm(fn () => ['refresh_minutes' => CollectionSettings::interval()])
+                ->schema([
+                    TextInput::make('refresh_minutes')
+                        ->label('Application refresh interval (minutes)')->integer()->minValue(1)->maxValue(525600)
+                        ->placeholder('Use project intervals')
+                        ->helperText('Applies to every active project. Clear the field to use each project’s saved interval.'),
+                ])
+                ->action(function (array $data) {
+                    abort_unless(auth()->user()?->role === 'admin', 403);
+                    CollectionSettings::setInterval(filled($data['refresh_minutes'] ?? null) ? (int) $data['refresh_minutes'] : null);
+                })->successNotificationTitle('Collection settings saved'),
+        ];
     }
 
     public function updatedSearch(): void

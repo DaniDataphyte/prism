@@ -3,6 +3,7 @@
 namespace App\Filament\Actions;
 
 use App\Models\Project;
+use App\Services\CollectionSettings;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
@@ -25,7 +26,7 @@ class EditProjectSchedule
                         ->visible(fn ($get) => $get('window_type') === 'range')->required()->rules(fn ($get) => ['after_or_equal:'.$get('starts_on')]),
                 ]),
                 Section::make('Scraping schedule')->schema([
-                    TextInput::make('refresh_minutes')->label('Collect every (minutes)')->integer()->minValue(1)->maxValue(525600)->required(),
+                    TextInput::make('refresh_minutes')->label('Collect every (minutes)')->disabled(fn () => CollectionSettings::interval() !== null)->helperText(fn () => CollectionSettings::interval() !== null ? 'Set application-wide in Projects → Collection settings.' : null)->integer()->minValue(1)->maxValue(525600)->required(),
                     DateTimePicker::make('collection_starts_at')->label('Start collecting (UTC)')->timezone('UTC'),
                     DateTimePicker::make('collection_deadline')->label('Stop collecting (UTC)')->timezone('UTC')
                         ->rules(fn ($get) => ['after_or_equal:'.max($get('window_type') === 'range' ? $get('coverage_ends_at') : '', $get('collection_starts_at') ?: '', $get('starts_on'))]),
@@ -37,6 +38,9 @@ class EditProjectSchedule
                 unset($data['window_type']);
                 DB::transaction(function () use ($data) {
                     $project = Project::whereKey(Filament::getTenant()->id)->lockForUpdate()->firstOrFail();
+                    if (CollectionSettings::interval() !== null) {
+                        unset($data['refresh_minutes']);
+                    }
                     $project->fill($data);
                     if ($project->isDirty(['starts_on', 'coverage_ends_at'])) {
                         $project->sources()->update(['archive_progress' => null]);
