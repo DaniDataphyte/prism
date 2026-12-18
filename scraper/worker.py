@@ -121,7 +121,7 @@ class Collector:
 
     def _in_scope(self, date):
         cutoff = datetime.fromisoformat(self.config['starts_on']).replace(tzinfo=timezone.utc)
-        return date is not None and cutoff <= date <= datetime.now(timezone.utc)
+        return date is not None and cutoff <= date <= min(datetime.now(timezone.utc), parse_date(self.config.get('ends_at')) or datetime.max.replace(tzinfo=timezone.utc))
 
     def _limit(self):
         return min(max(int(self.config.get('limit', 30)), 1), 100)
@@ -293,8 +293,11 @@ class Collector:
             if not candidates:
                 raise ValueError('Listing loaded but no relevant article links matched')
             return {'items': [], 'errors': errors, 'skipped': 0, 'mode': self.method, 'discovered': len(candidates)}
+        return self._extract_articles(list(candidates)[:self._limit()], errors, len(candidates))
+
+    def _extract_articles(self, urls, errors, discovered):
         items, skipped = [], 0
-        for url in list(candidates)[:self._limit()]:
+        for url in urls:
             try:
                 self.check_url(url)
                 if not self.permitted(url):
@@ -302,6 +305,8 @@ class Collector:
                 page = BeautifulSoup(self.fetch(url), 'html5lib')
                 data = self._metadata(page)
                 published = data.pop('published_at')
+                if self.config.get('archive_task') and published is None:
+                    raise ValueError('Missing publication date')
                 if not self._in_scope(published):
                     skipped += 1
                     continue
@@ -315,12 +320,35 @@ class Collector:
                 items.append(data | {'body': body[:500000], 'published_at': published.isoformat(), 'source_url': url} | extra)
             except Exception as error:
                 errors.append({'url': url, 'error': str(error)[:500]})
-        return {'items': items, 'errors': errors, 'skipped': skipped, 'mode': self.method, 'discovered': len(candidates)}
+        return {'items': items, 'errors': errors, 'skipped': skipped, 'mode': self.method, 'discovered': discovered}
+
+    def _archive_batch(self):
+        task = self.config['archive_task']
+        self.method = 'browser' if self.config.get('adapter') == 'browser' else 'html'
+        urls = task.get('remaining')
+        if urls is None:
+            listing = self.config['archive_urls'][task['page']]
+            if not self.permitted(listing):
+                raise ValueError('Archive page is disallowed by robots.txt')
+            page = BeautifulSoup(self.fetch(listing), 'html5lib')
+            urls = []
+            for link in page.select(self.config.get('link_selector', 'h1 a[href], h2 a[href], h3 a[href]')):
+                url = canonical_url(urljoin(listing, link.get('href', '')))
+                if urlsplit(url).hostname in self.allowed_hosts and re.search(self.config.get('article_url_pattern') or '.', url):
+                    urls.append(url)
+            urls = list(dict.fromkeys(urls))
+            if not urls or len(urls) > 2000:
+                raise ValueError('Archive page needs review: no matching links or more than 2000 candidates')
+        result = self._extract_articles(urls[:5], [], len(urls))
+        result['remaining'] = [item['url'] for item in result['errors']] + urls[5:]
+        return result
 
     def collect(self):
         methods = [self.config.get('adapter', 'rss')] + self.config.get('fallbacks', [])
         attempts, best, last_error = [], None, None
         try:
+            if self.config.get('archive_task'):
+                return self._archive_batch()
             for method in dict.fromkeys(methods):
                 self.method = method
                 try:

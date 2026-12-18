@@ -11,6 +11,22 @@ class WorkerTests(unittest.TestCase):
         return {'allowed_hosts': ['example.com'], 'feed_url': 'https://example.com/feed/',
                 'starts_on': '2026-08-19', 'keywords': ['election'], 'limit': 1}
 
+    def test_archive_batch_resumes_from_saved_links(self):
+        listing = 'https://example.com/archive'
+        config = dict(self.config(), archive_urls=[listing], archive_task={'page': 0})
+        collector = Collector(config)
+        links = ''.join(f'<h2><a href="/article/{i}">News</a></h2>' for i in range(6)).encode()
+        article = b'<h1>Election</h1><time datetime="2026-09-01"></time><article><p>Election news</p></article>'
+        with patch.object(collector, 'permitted', return_value=True), patch.object(collector, 'check_url'), patch.object(collector, 'fetch', side_effect=[links] + [article] * 5):
+            first = collector.collect()
+        self.assertEqual(len(first['items']), 5)
+        config['archive_task']['remaining'] = first['remaining']
+        collector = Collector(config)
+        with patch.object(collector, 'permitted', return_value=True), patch.object(collector, 'check_url'), patch.object(collector, 'fetch', return_value=article) as fetch:
+            second = collector.collect()
+        fetch.assert_called_once_with('https://example.com/article/5')
+        self.assertEqual(second['remaining'], [])
+
     def test_tracking_removed_but_content_query_preserved(self):
         self.assertEqual(canonical_url('https://EXAMPLE.com/story?id=4&utm_source=x#top'), 'https://example.com/story?id=4')
 

@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Exceptions\ScraperBusy;
 use App\Exceptions\ScraperException;
 use App\Models\Source;
+use Illuminate\Support\Facades\Cache;
 use Symfony\Component\Process\Process;
 
 class ScraperRunner
@@ -12,7 +14,30 @@ class ScraperRunner
     {
         $config = $source->configuration + ['limit' => config('prism.max_items_per_run')];
         $config['probe'] = $probe;
-        $process = new Process([config('prism.python'), base_path('scraper/worker.py')], base_path(), null, json_encode($config, JSON_THROW_ON_ERROR), config('prism.worker_timeout'));
+        $project = $source->project;
+        $config['starts_on'] = $project->starts_on->toIso8601String();
+        $config['ends_at'] = $project->coverage_ends_at?->toIso8601String();
+        $timeout = (int) config('prism.worker_timeout');
+        if ($project->collection_deadline) {
+            $timeout = min($timeout, $project->collection_deadline->timestamp - now()->timestamp);
+            if ($timeout <= 0) {
+                throw new \RuntimeException('Collection deadline reached.');
+            }
+        }
+        $slot = Cache::lock('prism:scraper-slot', $timeout + 45);
+        if (! $slot->get()) {
+            throw new ScraperBusy('Another scrape is running. Retry when the shared worker is available.');
+        }
+        try {
+            return $this->execute($config, $timeout);
+        } finally {
+            $slot->release();
+        }
+    }
+
+    private function execute(array $config, int $timeout): array
+    {
+        $process = new Process([config('prism.python'), base_path('scraper/worker.py')], base_path(), null, json_encode($config, JSON_THROW_ON_ERROR), $timeout);
         $process->run();
         $result = json_decode($process->getOutput(), true);
         if (! $process->isSuccessful() || ! is_array($result) || isset($result['error'])) {

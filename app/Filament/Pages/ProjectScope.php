@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Actions\EditProjectSchedule;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
 
@@ -14,6 +15,11 @@ class ProjectScope extends Page
     protected static ?int $navigationSort = 6;
 
     protected string $view = 'filament.pages.project-scope';
+
+    protected function getHeaderActions(): array
+    {
+        return [EditProjectSchedule::make()];
+    }
 
     public function getSubheading(): ?string
     {

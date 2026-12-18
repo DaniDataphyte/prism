@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Exceptions\ScraperBusy;
 use App\Exceptions\ScraperException;
 use App\Models\Project;
 use App\Services\ScraperRunner;
@@ -38,6 +39,10 @@ class TestSource extends Command
             $this->info('Verified collection method: '.($result['mode'] ?? $source->configuration['adapter']).'. Historical completeness still needs review.');
 
             return self::SUCCESS;
+        } catch (ScraperBusy $e) {
+            $this->warn($e->getMessage());
+
+            return self::FAILURE;
         } catch (\Throwable $e) {
             $source->update(['last_diagnostics' => $e instanceof ScraperException ? $e->diagnostics : ($result['attempts'] ?? []), 'health' => 'failed', 'is_enabled' => false, 'last_error' => $e->getMessage(), 'last_checked_at' => now()]);
             $this->error($e->getMessage());

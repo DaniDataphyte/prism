@@ -2,12 +2,16 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\ScraperBusy;
 use App\Exceptions\ScraperException;
 use App\Models\CollectionRun;
+use App\Models\Project;
+use App\Models\Source;
 use App\Services\EntryIngestor;
 use App\Services\ScraperRunner;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CollectSource implements ShouldQueue
@@ -30,32 +34,50 @@ class CollectSource implements ShouldQueue
     public function handle(ScraperRunner $runner, EntryIngestor $ingestor): void
     {
         $run = CollectionRun::with(['project', 'source'])->findOrFail($this->runId);
-        if (in_array($run->status, ['completed', 'partial', 'cancelled'], true)) {
+        if (in_array($run->status, ['completed', 'partial', 'cancelled', 'failed'], true)) {
             return;
         }
-        if (! $run->project->is_active || ! $run->source->is_enabled || $run->source->paused_by_editor || $run->config_version !== $run->project->config_version) {
+        if ($run->project->collection_starts_at?->isFuture() || $run->project->collection_deadline?->isPast() || ! $run->project->is_active || ! $run->source->is_enabled || $run->source->paused_by_editor || $run->config_version !== $run->project->config_version) {
             $run->update(['status' => 'cancelled', 'finished_at' => now(), 'error' => 'Collection paused or project configuration changed.']);
 
             return;
         }
         $run->update(['status' => 'running', 'started_at' => now(), 'error' => null]);
         try {
-            $result = $runner->run($run->source);
-            $counts = ['collected' => 0, 'unchanged' => 0, 'skipped' => $result['skipped']];
-            foreach ($result['items'] as $payload) {
-                // Honour a pause while the worker was fetching articles.
-                $project = $run->project->fresh();
-                $source = $run->source->fresh();
-                if (! $project->is_active || ! $source->is_enabled || $source->paused_by_editor || $project->config_version !== $run->config_version) {
+            $source = clone $run->source;
+            $archive = $run->kind === 'archive';
+            $progress = $source->archive_progress ?? ['page' => 0];
+            if ($archive) {
+                $source->configuration = array_merge($source->configuration, ['archive_task' => $progress]);
+            }
+            $result = $runner->run($source);
+            DB::transaction(function () use ($run, $result, $ingestor, $archive, $progress) {
+                $project = Project::whereKey($run->project_id)->lockForUpdate()->firstOrFail();
+                $source = Source::whereKey($run->source_id)->lockForUpdate()->firstOrFail();
+                if (! $project->is_active || $project->collection_starts_at?->isFuture() || $project->collection_deadline?->isPast() || ! $source->is_enabled || $source->paused_by_editor || $project->config_version !== $run->config_version || $project->starts_on != $run->project->starts_on || $project->coverage_ends_at != $run->project->coverage_ends_at) {
                     $run->update(['status' => 'cancelled', 'finished_at' => now()]);
 
                     return;
                 }
-                $counts[$ingestor->ingest($run, $payload)]++;
-            }
-            $error = count($result['errors']) ? Str::limit(json_encode($result['errors']), 2000) : null;
-            $run->update($counts + ['status' => $error ? 'partial' : 'completed', 'error' => $error, 'finished_at' => now(), 'diagnostics' => $result['attempts'] ?? []]);
-            $run->source->update(['last_method' => $result['mode'] ?? $run->source->configuration['adapter'], 'last_diagnostics' => $result['attempts'] ?? [], 'health' => $error ? 'attention' : 'healthy', 'last_error' => $error, 'last_checked_at' => now()]);
+                $counts = ['collected' => 0, 'unchanged' => 0, 'skipped' => $result['skipped']];
+                foreach ($result['items'] as $payload) {
+                    $counts[$ingestor->ingest($run, $payload)]++;
+                }
+                $error = count($result['errors']) ? Str::limit(json_encode($result['errors']), 2000) : null;
+                if ($archive) {
+                    $remaining = $result['remaining'];
+                    $page = $progress['page'] + (empty($remaining) ? 1 : 0);
+                    $source->archive_progress = [
+                        'page' => $page, 'remaining' => $remaining ?: null,
+                        'status' => $error ? 'blocked' : ($page >= count($source->configuration['archive_urls']) ? 'traversed' : 'pending'),
+                        'error' => $error,
+                    ];
+                }
+                $run->update($counts + ['status' => $error ? 'partial' : 'completed', 'error' => $error, 'finished_at' => now(), 'diagnostics' => $result['attempts'] ?? []]);
+                $source->update(['last_method' => $result['mode'] ?? $source->configuration['adapter'], 'last_diagnostics' => $result['attempts'] ?? [], 'health' => $error ? 'attention' : 'healthy', 'last_error' => $error, 'last_checked_at' => now()]);
+            });
+        } catch (ScraperBusy $busy) {
+            $run->update(['status' => 'waiting', 'started_at' => null]);
         } catch (\Throwable $error) {
             $run->update(['error' => Str::limit($error->getMessage(), 2000), 'diagnostics' => $error instanceof ScraperException ? $error->diagnostics : []]);
             $run->source->update(['last_diagnostics' => $error instanceof ScraperException ? $error->diagnostics : [], 'health' => 'failed', 'last_error' => Str::limit($error->getMessage(), 2000), 'last_checked_at' => now()]);
@@ -65,6 +87,17 @@ class CollectSource implements ShouldQueue
 
     public function failed(?\Throwable $exception): void
     {
-        CollectionRun::whereKey($this->runId)->update(['status' => 'failed', 'error' => Str::limit($exception?->getMessage() ?? 'Collection job failed.', 2000), 'finished_at' => now()]);
+        DB::transaction(function () use ($exception) {
+            $run = CollectionRun::whereKey($this->runId)->lockForUpdate()->first();
+            if (! $run || ! in_array($run->status, ['queued', 'running'], true)) {
+                return;
+            }
+            $error = Str::limit($exception?->getMessage() ?? 'Collection job failed.', 2000);
+            $run->update(['status' => 'failed', 'error' => $error, 'finished_at' => now()]);
+            if ($run->kind === 'archive' && $run->config_version === $run->project->config_version) {
+                $source = Source::whereKey($run->source_id)->lockForUpdate()->firstOrFail();
+                $source->update(['archive_progress' => array_merge(['page' => 0], $source->archive_progress ?? [], ['status' => 'blocked', 'error' => $error])]);
+            }
+        });
     }
 }

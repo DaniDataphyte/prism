@@ -20,7 +20,7 @@ class SampleSource extends Command
         $project = Project::where('slug', $this->argument('project'))->firstOrFail();
         $source = $project->sources()->where('slug', $this->argument('source'))->firstOrFail();
         $source->configuration = array_replace($source->configuration, ['limit' => 3]);
-        $run = CollectionRun::create(['project_id' => $project->id, 'source_id' => $source->id, 'config_version' => $project->config_version, 'status' => 'running', 'started_at' => now()]);
+        $run = CollectionRun::create(['project_id' => $project->id, 'source_id' => $source->id, 'config_version' => $project->config_version, 'kind' => 'sample', 'status' => 'running', 'started_at' => now()]);
         try {
             $result = $runner->run($source);
             $counts = ['collected' => 0, 'unchanged' => 0, 'skipped' => $result['skipped']];

@@ -12,7 +12,7 @@ class Source extends Model
 
     protected function casts(): array
     {
-        return ['configuration' => 'array', 'last_diagnostics' => 'array', 'is_enabled' => 'boolean', 'paused_by_editor' => 'boolean', 'last_checked_at' => 'datetime'];
+        return ['archive_progress' => 'array', 'configuration' => 'array', 'last_diagnostics' => 'array', 'is_enabled' => 'boolean', 'paused_by_editor' => 'boolean', 'last_checked_at' => 'datetime'];
     }
 
     public function getNameAttribute($value): string

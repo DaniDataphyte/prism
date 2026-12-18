@@ -19,7 +19,8 @@ class EntryIngestor
         if (! in_array($host, $run->source->configuration['allowed_hosts'], true)) {
             throw ValidationException::withMessages(['source_url' => 'Article host is outside this source configuration.']);
         }
-        if (Carbon::parse($payload['published_at'])->lt($run->project->starts_on)) {
+        $published = Carbon::parse($payload['published_at']);
+        if ($published->lt($run->project->starts_on) || ($run->project->coverage_ends_at && $published->gt($run->project->coverage_ends_at))) {
             return 'skipped';
         }
         // Only known scrape fields cross the worker boundary. Editorial labels require review.

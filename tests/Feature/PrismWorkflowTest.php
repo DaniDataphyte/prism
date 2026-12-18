@@ -16,6 +16,7 @@ use App\Services\ReviewService;
 use App\Services\ScraperRunner;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -129,8 +130,20 @@ class PrismWorkflowTest extends TestCase
     public function test_approval_requires_valid_topics_and_summary(): void
     {
         $entry = $this->entry();
-        $this->expectException(ValidationException::class);
-        app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'approved');
+        $this->assertSame(['none-applicable'], $entry->working_payload['topics']);
+        $valid = $entry->working_payload;
+        foreach ([['topics' => []], ['topics' => ['none-applicable', 'technology-preparedness']], ['summary' => '']] as $invalid) {
+            $entry->update(['working_payload' => array_replace($valid, $invalid)]);
+            try {
+                app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'approved');
+                $this->fail('Invalid editorial fields were approved.');
+            } catch (ValidationException $exception) {
+                $this->assertStringContainsString(array_key_first($invalid), implode(' ', array_keys($exception->errors())));
+            }
+        }
+        $entry->update(['working_payload' => $valid]);
+        $approved = app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'approved');
+        $this->assertSame(['none-applicable'], $approved->published_payload['topics']);
     }
 
     public function test_api_rejects_missing_expired_revoked_and_other_project_tokens(): void
@@ -185,6 +198,66 @@ class PrismWorkflowTest extends TestCase
         $this->assertSame(1, $dispatcher->dispatch($this->project));
         $this->assertSame(0, $dispatcher->dispatch($this->project));
         Queue::assertPushed(CollectSource::class, 1);
+    }
+
+    public function test_a_busy_scraper_slot_preserves_source_enablement(): void
+    {
+        $source = $this->run->source;
+        $source->update(['is_enabled' => true]);
+        $lock = Cache::lock('prism:scraper-slot', 60);
+        $lock->get();
+        try {
+            $this->artisan('prism:test-source', ['project' => $this->project->slug, 'source' => $source->slug, '--enable' => true])->assertFailed();
+            $this->assertTrue($source->fresh()->is_enabled);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function test_fair_turns_and_expired_projects(): void
+    {
+        Queue::fake();
+        $this->run->update(['status' => 'completed']);
+        $other = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true));
+        foreach ([$this->project, $other] as $project) {
+            $project->update(['is_active' => true]);
+            $project->sources()->limit(2)->update(['is_enabled' => true]);
+        }
+        $dispatcher = app(CollectionDispatcher::class);
+        $dispatcher->tick();
+        $first = CollectionRun::where('status', 'queued')->sole();
+        $first->update(['status' => 'completed']);
+        $dispatcher->tick();
+        $second = CollectionRun::where('status', 'queued')->sole();
+        $this->assertNotEquals($first->project_id, $second->project_id);
+        $second->project->update(['collection_deadline' => now()->subMinute()]);
+        (new CollectSource($second->id))->handle($this->mock(ScraperRunner::class), app(EntryIngestor::class));
+        $this->assertSame('cancelled', $second->fresh()->status);
+        $dispatcher->tick();
+        $this->assertFalse($second->project->runs()->where('status', 'waiting')->exists());
+    }
+
+    public function test_archive_checkpoint_survives_partial_extraction_and_advances_after_retry(): void
+    {
+        $this->project->update(['is_active' => true]);
+        $source = $this->run->source;
+        $source->update(['is_enabled' => true, 'configuration' => $source->configuration + ['archive_urls' => ['https://punchng.com/archive/']]]);
+        $this->run->update(['kind' => 'archive']);
+        $url = 'https://punchng.com/election-sample/';
+        $runner = $this->mock(ScraperRunner::class);
+        $runner->shouldReceive('run')->twice()->andReturn(
+            ['items' => [], 'errors' => [['url' => $url, 'error' => 'Temporary failure']], 'remaining' => [$url], 'skipped' => 0],
+            ['items' => [$this->payload()], 'errors' => [], 'remaining' => [], 'skipped' => 0]
+        );
+        (new CollectSource($this->run->id))->handle($runner, app(EntryIngestor::class));
+        $this->assertSame('blocked', $source->fresh()->archive_progress['status']);
+        $this->assertSame([$url], $source->fresh()->archive_progress['remaining']);
+        $retry = $this->run->replicate();
+        $retry->status = 'queued';
+        $retry->save();
+        (new CollectSource($retry->id))->handle($runner, app(EntryIngestor::class));
+        $this->assertSame('traversed', $source->fresh()->archive_progress['status']);
+        $this->assertSame(1, $source->fresh()->archive_progress['page']);
     }
 
     public function test_job_cancels_paused_project_and_runs_enabled_project(): void

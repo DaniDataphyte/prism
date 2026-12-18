@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Project;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProjectFields
 {
@@ -55,6 +56,10 @@ class ProjectFields
         if ($project->slug === 'security-observatory' && $publish && ($payload['election_violence'] ?? null) === 'yes') {
             $rules['election_related'][] = Rule::in(['yes']);
         }
+        if ($project->slug === 'election-issues-2027' && ! $scrapedOnly && is_array($payload['topics'] ?? null)
+            && in_array(ElectionDraft::NO_TOPIC, $payload['topics'], true) && count($payload['topics']) > 1) {
+            throw ValidationException::withMessages(['topics' => 'Choose one or more issue topics, or select the none-applicable option on its own.']);
+        }
         $result = Validator::make($payload, $rules)->validate();
         foreach ($project->field_schema ?? [] as $field) {
             $key = $field['key'];
@@ -74,6 +79,10 @@ class ProjectFields
 
     public function options(Project $project, array $field): array
     {
+        if ($project->slug === 'election-issues-2027' && $field['key'] === 'topics') {
+            return ($project->topics ?? []) + [ElectionDraft::NO_TOPIC => 'None of these issue topics applies'];
+        }
+
         return ($field['options_from'] ?? null) === 'topics' ? ($project->topics ?? []) : ($field['options'] ?? []);
     }
 }

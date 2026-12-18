@@ -30,6 +30,8 @@ class DefinitionValidator
             'sources.*.adapter' => ['sometimes', Rule::in(['rss', 'feed_content', 'html', 'browser'])],
             'sources.*.fallbacks' => 'sometimes|array|max:3',
             'sources.*.fallbacks.*' => ['string', Rule::in(['rss', 'feed_content', 'html', 'browser'])],
+            'sources.*.archive_urls' => 'sometimes|list|max:1000',
+            'sources.*.archive_urls.*' => 'required|url:https|max:2048',
             'sources.*.listing_urls' => 'sometimes|array|max:3',
             'sources.*.listing_urls.*' => 'required|url:https|max:2048',
             'sources.*.link_selector' => 'sometimes|string|max:500',

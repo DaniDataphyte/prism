@@ -161,7 +161,8 @@
             "slug": "channels",
             "name": "Channels Television",
             "url": "https://www.channelstv.com",
-            "feed_url": "https://www.channelstv.com/feed/"
+            "feed_url": "https://www.channelstv.com/feed/",
+            "adapter": "feed_content"
         },
         {
             "slug": "premium-times",
@@ -306,8 +307,10 @@
             "url": "https://thesun.ng",
             "adapter": "html",
             "listing_urls": [
-                "https://thesun.ng/"
-            ]
+                "https://thesun.ng/category/politics/"
+            ],
+            "link_selector": "a[href]",
+            "article_url_pattern": "^https://thesun\\.ng/[^/?#]+/?$"
         },
         {
             "slug": "the-whistler",

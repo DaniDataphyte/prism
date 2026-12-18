@@ -64,7 +64,13 @@ php artisan prism:collect election-issues-2027
 php artisan queue:work --queue=scraping,default --timeout=660 --tries=2
 ```
 
-With a scheduler process running, active projects are collected hourly. Duplicate active source runs are skipped. A pause cancels pending runs when they execute and stops importing after an in-flight fetch completes; it does not instantly terminate the Python process.
+Run Laravel's scheduler every minute and one worker for the scraping and default queues. Use a shared atomic cache (the production database cache works) for the scraper slot. The workspace’s **Schedule & coverage** page controls each project's refresh interval (60 minutes by default), optional collection start, inclusive publication cutoff and hard collection deadline in UTC. The project’s existing monitoring start date remains the earliest eligible publication date.
+
+Each minute the scheduler records due source work and admits one job when the worker is free. Projects that have waited longest go first. Projects in the final hour before their deadline receive a bounded two-minute priority advantage. Manual collection uses the same admission policy. Interactive probes and samples also acquire the shared scraper slot and can be retried when it is free.
+
+For historical collection, a developer can add an ordered `archive_urls` list of HTTPS listing pages to a source definition and sync and retest it. The archive uses the source’s listing-link and article selectors. Each batch processes up to five links and saves the remaining links and page position alongside the imported entries. A failed page or link stays outstanding. Use **Retry archive** after resolving the cause. The report shows remaining pages, blocked work, projects at risk based on known batches, and sources without a configured archive. Traversal describes the configured pages and their matched links. It cannot certify publisher-wide completeness.
+
+Duplicate active source runs are skipped. A pause cancels pending runs when they execute and stops importing after an in-flight fetch completes; it does not instantly terminate the Python process.
 
 ## Review and publication
 

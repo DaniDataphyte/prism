@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\CollectionCoverage;
+use App\Filament\Pages\ProjectScope;
 use App\Filament\Resources\ApiCredentials\Pages\ListApiCredentials;
 use App\Filament\Resources\Entries\EntryResource;
 use App\Filament\Resources\Entries\Pages\ListEntries;
@@ -94,6 +96,32 @@ class ProjectWorkspaceTest extends TestCase
         $this->assertSame(1, $source->events()->where('action', 'manual_intake')->count());
     }
 
+    public function test_schedule_action_validates_deadline_and_persists_project_cadence(): void
+    {
+        $this->open($this->first);
+        $schedule = ['window_type' => 'range', 'refresh_minutes' => 240, 'collection_starts_at' => '2027-01-01 00:00:00',
+            'coverage_ends_at' => '2027-02-01 18:00:00', 'collection_deadline' => '2027-02-01 16:00:00'];
+        Livewire::test(CollectionCoverage::class)->callAction('schedule', data: $schedule)
+            ->assertHasActionErrors(['collection_deadline']);
+        $schedule['collection_deadline'] = '2027-02-02 00:00:00';
+        Livewire::test(CollectionCoverage::class)->callAction('schedule', data: $schedule)
+            ->assertHasNoActionErrors();
+        $this->assertSame(240, $this->first->fresh()->refresh_minutes);
+        $this->assertSame(60, $this->second->fresh()->refresh_minutes);
+    }
+
+    public function test_scope_page_changes_publication_start_and_refresh_interval(): void
+    {
+        $this->open($this->first);
+        Livewire::test(ProjectScope::class)->assertSee('Edit dates & timing')
+            ->callAction('schedule', data: ['window_type' => 'ongoing', 'starts_on' => '2026-08-01 14:30:00', 'refresh_minutes' => 90])
+            ->assertHasNoActionErrors()->assertSee('1 August 2026')->assertSee('90 minutes');
+        $definition = json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true);
+        $definition['description'] .= ' Updated.';
+        $project = app(ProjectRegistry::class)->sync($definition);
+        $this->assertSame('2026-08-01 14:30:00', $project->starts_on->toDateTimeString());
+    }
+
     public function test_directory_shows_compact_projects_and_opens_a_workspace(): void
     {
         $url = ProjectResource::workspaceUrl($this->first);
@@ -124,6 +152,7 @@ class ProjectWorkspaceTest extends TestCase
 
     public function test_sources_and_history_stay_in_the_selected_workspace(): void
     {
+        $this->get('/admin/workspaces/'.$this->first->slug.'/collection-coverage')->assertOk()->assertSee('Archive coverage unknown')->assertDontSee('Second project source');
         $this->get('/admin/workspaces/'.$this->first->slug.'/sources')->assertOk()->assertDontSee('Second project source');
         $this->get('/admin/workspaces/'.$this->second->slug.'/sources')->assertOk()->assertSee('Second project source');
         $this->get('/admin/workspaces/'.$this->first->slug.'/collection-runs')->assertOk()->assertDontSee('Second project source');

@@ -6,6 +6,8 @@ use Illuminate\Support\Str;
 
 class ElectionDraft
 {
+    public const NO_TOPIC = 'none-applicable';
+
     public function suggestions(array $raw): array
     {
         $title = $raw['title'] ?? '';
@@ -30,6 +32,9 @@ class ElectionDraft
                 $draft['topics'][] = $key;
             }
         }
+        if ($draft['topics'] === []) {
+            $draft['topics'] = [self::NO_TOPIC];
+        }
         $draft['author'] = $byline;
         $draft['summary'] = isset($sentences[0]) ? Str::limit($sentences[0], 800) : ($raw['summary'] ?? null);
         $draft['framing'] = $title;
@@ -46,7 +51,7 @@ class ElectionDraft
         $draft['location'] = implode(', ', array_unique($locations[0]));
         foreach ([
             'actors' => '/\b(?:court|commission|party|candidate|minister|governor|president|senator|foundation|INEC|APC|PDP)\b/i',
-            'evidence' => '/\b(?:judgment|ruling|summons|report|survey|statement|documents?|data|figures|study|records?)\b/i',
+            'evidence' => '/\b(?:judgment|ruling|summons|report|survey|communiqu[ée]s?|statement|documents?|data|figures|study|records?)\b/iu',
             'voices' => '/\b(?:said|told|argued|held that|according to|explained|urged|stated)\b/i',
         ] as $field => $pattern) {
             $lines = array_slice(array_values(preg_grep($pattern, $sentences)), 0, 2);
