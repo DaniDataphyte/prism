@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Filament\Resources\Entries\EntryResource;
+use App\Models\Entry;
+use Filament\Actions\Action;
+use Filament\Facades\Filament;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+use Filament\Widgets\TableWidget;
+
+class PendingEntries extends TableWidget
+{
+    protected int|string|array $columnSpan = 'full';
+
+    protected static ?int $sort = 2;
+
+    protected static ?string $heading = 'Your review queue';
+
+    public function table(Table $table): Table
+    {
+        return $table->query(Entry::with('source')->where('project_id', Filament::getTenant()->id)->where('status', 'pending')->latest('collected_at'))->columns([
+            TextColumn::make('title')->label('Headline')->wrap()->limit(110),
+            TextColumn::make('source.name')->label('Outlet'),
+            TextColumn::make('collected_at')->label('Collected')->since(),
+        ])->recordActions([Action::make('review')->label('Review entry')->url(fn (Entry $record) => EntryResource::getUrl('edit', ['record' => $record]))])
+            ->emptyStateHeading('Your review queue is clear')->emptyStateDescription('Collected entries for this project will appear here. Check Sources to prepare collection.')->emptyStateIcon('heroicon-o-inbox')->defaultPaginationPageOption(5)->paginationPageOptions([5, 10, 25]);
+    }
+}

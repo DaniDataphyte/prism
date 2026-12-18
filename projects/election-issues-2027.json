@@ -1,0 +1,341 @@
+{
+    "slug": "election-issues-2027",
+    "name": "2027 Election Issues and Media Framing Monitor",
+    "description": "Monitor reporting on five electoral issues and examine the evidence, voices, and framing in Nigerian media coverage. Collection scope begins on 19 August 2026; archive completeness is tracked separately from current-feed monitoring.",
+    "starts_on": "2026-08-19",
+    "topics": {
+        "violence-security": "Electoral Violence and Campaign Security",
+        "technology-preparedness": "Election Technology and INEC Operational Preparedness",
+        "electoral-act-finance": "Implementation of the Electoral Act 2026 and Campaign Finance",
+        "disinformation-ai": "Disinformation, AI, and Digital Information Manipulation",
+        "primaries-democratic-space": "Party Primaries, Legal Disputes, and Democratic Space"
+    },
+    "fields": [
+        {
+            "key": "title",
+            "label": "Headline",
+            "type": "text",
+            "required": true,
+            "required_on_draft": true,
+            "collect": true,
+            "max_length": 255
+        },
+        {
+            "key": "summary",
+            "label": "Editorial summary",
+            "type": "textarea",
+            "required": true,
+            "collect": true,
+            "max_length": 10000
+        },
+        {
+            "key": "body",
+            "label": "Captured article text",
+            "type": "textarea",
+            "collect": true,
+            "editable": false,
+            "export": false,
+            "max_length": 500000
+        },
+        {
+            "key": "author",
+            "label": "Author",
+            "type": "text",
+            "collect": true,
+            "max_length": 255
+        },
+        {
+            "key": "published_at",
+            "label": "Article publication date",
+            "type": "datetime",
+            "required": true,
+            "required_on_draft": true,
+            "collect": true
+        },
+        {
+            "key": "article_type",
+            "label": "Article type",
+            "type": "select",
+            "options": {
+                "news": "News",
+                "opinion": "Opinion",
+                "editorial": "Editorial",
+                "interview": "Interview",
+                "fact-check": "Fact-check",
+                "analysis": "Analysis",
+                "other": "Other"
+            }
+        },
+        {
+            "key": "topics",
+            "label": "Issue topics",
+            "type": "multiselect",
+            "options_from": "topics",
+            "required": true
+        },
+        {
+            "key": "location",
+            "label": "Locations",
+            "type": "textarea",
+            "max_length": 1000
+        },
+        {
+            "key": "actors",
+            "label": "People, parties and institutions",
+            "type": "textarea",
+            "max_length": 3000
+        },
+        {
+            "key": "framing",
+            "label": "Main angle / framing",
+            "type": "textarea",
+            "max_length": 5000
+        },
+        {
+            "key": "evidence",
+            "label": "Evidence cited",
+            "type": "textarea",
+            "max_length": 5000
+        },
+        {
+            "key": "voices",
+            "label": "Whose voices are included?",
+            "type": "textarea",
+            "max_length": 5000
+        },
+        {
+            "key": "response_included",
+            "label": "Response from the subject included?",
+            "type": "select",
+            "options": {
+                "yes": "Yes",
+                "no": "No",
+                "not-applicable": "Not applicable",
+                "uncertain": "Uncertain"
+            }
+        }
+    ],
+    "keywords": [
+        "inec",
+        "election",
+        "electoral",
+        "campaign",
+        "primaries",
+        "bvas",
+        "iREV",
+        "voter",
+        "ballot",
+        "polling",
+        "disinformation",
+        "deepfake",
+        "candidate",
+        "nomination",
+        "constituency"
+    ],
+    "sources": [
+        {
+            "slug": "punch",
+            "name": "The Punch",
+            "url": "https://punchng.com",
+            "feed_url": "https://rss.punchng.com/v1/category/latest_news"
+        },
+        {
+            "slug": "vanguard",
+            "name": "Vanguard",
+            "url": "https://www.vanguardngr.com",
+            "feed_url": "https://www.vanguardngr.com/feed/",
+            "adapter": "feed_content",
+            "fallbacks": [
+                "rss",
+                "html",
+                "browser"
+            ],
+            "listing_urls": [
+                "https://www.vanguardngr.com"
+            ],
+            "asset_hosts": [
+                "challenges.cloudflare.com"
+            ]
+        },
+        {
+            "slug": "channels",
+            "name": "Channels Television",
+            "url": "https://www.channelstv.com",
+            "feed_url": "https://www.channelstv.com/feed/"
+        },
+        {
+            "slug": "premium-times",
+            "name": "Premium Times",
+            "url": "https://www.premiumtimesng.com",
+            "feed_url": "https://www.premiumtimesng.com/feed"
+        },
+        {
+            "slug": "daily-trust",
+            "name": "Daily Trust",
+            "url": "https://dailytrust.com",
+            "feed_url": "https://dailytrust.com/feed/"
+        },
+        {
+            "slug": "guardian",
+            "name": "The Guardian Nigeria",
+            "url": "https://guardian.ng",
+            "feed_url": "https://guardian.ng/feed/",
+            "adapter": "html",
+            "fallbacks": [
+                "rss",
+                "browser"
+            ],
+            "listing_urls": [
+                "https://guardian.ng/",
+                "https://guardian.ng/category/politics/"
+            ],
+            "body_selectors": [
+                ".gdn-article__body"
+            ]
+        },
+        {
+            "slug": "thisday",
+            "name": "THISDAY",
+            "url": "https://www.thisdaylive.com",
+            "feed_url": "https://www.thisdaylive.com/feed/",
+            "body_selectors": [
+                "div.col-md-11"
+            ]
+        },
+        {
+            "slug": "thecable",
+            "name": "TheCable",
+            "url": "https://www.thecable.ng",
+            "feed_url": "https://www.thecable.ng/feed/",
+            "adapter": "html",
+            "fallbacks": [
+                "rss",
+                "browser"
+            ],
+            "listing_urls": [
+                "https://www.thecable.ng"
+            ],
+            "body_selectors": [
+                ".entry-content"
+            ]
+        },
+        {
+            "slug": "the-nation",
+            "name": "The Nation",
+            "url": "https://thenationonlineng.net",
+            "feed_url": "https://thenationonlineng.net/feed/",
+            "adapter": "rss",
+            "fallbacks": [
+                "feed_content",
+                "html",
+                "browser"
+            ],
+            "listing_urls": [
+                "https://thenationonlineng.net"
+            ],
+            "asset_hosts": [
+                "challenges.cloudflare.com"
+            ]
+        },
+        {
+            "slug": "arise",
+            "name": "Arise News",
+            "url": "https://www.arise.tv",
+            "feed_url": "https://www.arise.tv/feed/"
+        },
+        {
+            "slug": "nan",
+            "name": "News Agency of Nigeria (NAN)",
+            "url": "https://nannews.ng",
+            "feed_url": "https://nannews.ng/feed/",
+            "adapter": "feed_content",
+            "fallbacks": [
+                "rss",
+                "html",
+                "browser"
+            ],
+            "listing_urls": [
+                "https://nannews.ng/",
+                "https://nannews.ng/category/politics/"
+            ],
+            "body_selectors": [
+                ".pn-article__content",
+                ".entry-content",
+                "article"
+            ]
+        },
+        {
+            "slug": "nigerian-tribune",
+            "name": "Nigerian Tribune",
+            "url": "https://tribuneonlineng.com",
+            "adapter": "html",
+            "listing_urls": [
+                "https://tribuneonlineng.com/"
+            ]
+        },
+        {
+            "slug": "businessday",
+            "name": "BusinessDay Nigeria",
+            "url": "https://businessday.ng",
+            "adapter": "html",
+            "listing_urls": [
+                "https://businessday.ng/"
+            ]
+        },
+        {
+            "slug": "news-central",
+            "name": "News Central TV",
+            "url": "https://newscentraltv.com",
+            "adapter": "html",
+            "listing_urls": [
+                "https://newscentraltv.com/"
+            ]
+        },
+        {
+            "slug": "saharareporters",
+            "name": "SaharaReporters",
+            "url": "https://saharareporters.com",
+            "adapter": "html",
+            "listing_urls": [
+                "https://saharareporters.com/"
+            ]
+        },
+        {
+            "slug": "the-sun",
+            "name": "The Sun Nigeria",
+            "url": "https://thesun.ng",
+            "adapter": "html",
+            "listing_urls": [
+                "https://thesun.ng/"
+            ]
+        },
+        {
+            "slug": "the-whistler",
+            "name": "The Whistler",
+            "url": "https://thewhistler.ng",
+            "adapter": "html",
+            "listing_urls": [
+                "https://thewhistler.ng/"
+            ]
+        },
+        {
+            "slug": "tvc-news",
+            "name": "TVC News",
+            "url": "https://www.tvcnews.tv",
+            "adapter": "html",
+            "listing_urls": [
+                "https://www.tvcnews.tv/"
+            ]
+        },
+        {
+            "slug": "daily-independent",
+            "name": "Daily Independent (Nigeria)",
+            "url": "https://independent.ng",
+            "adapter": "html",
+            "listing_urls": [
+                "https://independent.ng/"
+            ]
+        }
+    ],
+    "schema_version": 1
+}

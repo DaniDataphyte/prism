@@ -1,0 +1,144 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\ApiCredentials\Pages\ListApiCredentials;
+use App\Filament\Resources\Entries\EntryResource;
+use App\Filament\Resources\Entries\Pages\ListEntries;
+use App\Filament\Resources\Projects\Pages\ListProjects;
+use App\Filament\Resources\Projects\ProjectResource;
+use App\Filament\Resources\Sources\Pages\ListSources;
+use App\Models\ApiCredential;
+use App\Models\CollectionRun;
+use App\Models\Entry;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\EntryIngestor;
+use App\Services\ProjectRegistry;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ProjectWorkspaceTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    private Project $first;
+
+    private Project $second;
+
+    private Entry $firstEntry;
+
+    private Entry $secondEntry;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (config('database.connections.mysql.database') !== 'prism_testing') {
+            throw new \RuntimeException('Use the dedicated MySQL test database.');
+        }
+        $definition = json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true, flags: JSON_THROW_ON_ERROR);
+        $this->first = app(ProjectRegistry::class)->sync($definition);
+        $definition['slug'] = 'public-health-monitor';
+        $definition['name'] = 'Public Health Coverage Monitor';
+        $definition['description'] = 'A separate project with its own monitoring scope.';
+        $this->second = app(ProjectRegistry::class)->sync($definition);
+        $this->second->sources()->where('slug', 'punch')->update(['name' => 'Second project source']);
+        $this->firstEntry = $this->import($this->first, 'First project article');
+        $this->secondEntry = $this->import($this->second, 'Second project article');
+        $this->admin = User::factory()->create();
+        $this->admin->role = 'admin';
+        $this->admin->save();
+        $this->actingAs($this->admin);
+    }
+
+    private function import(Project $project, string $title): Entry
+    {
+        $run = CollectionRun::create(['project_id' => $project->id, 'source_id' => $project->sources()->where('slug', 'punch')->value('id'), 'config_version' => $project->config_version]);
+        app(EntryIngestor::class)->ingest($run, ['title' => $title, 'source_url' => 'https://punchng.com/project-sample', 'published_at' => '2026-09-01T10:00:00Z', 'summary' => 'Sample summary', 'body' => 'Source text']);
+
+        return $project->entries()->firstOrFail();
+    }
+
+    private function open(Project $project): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('project'));
+        Filament::setTenant($project);
+        Filament::bootCurrentPanel();
+    }
+
+    public function test_nation_manual_intake_opens_one_pending_article_and_validates_its_source_and_date(): void
+    {
+        $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true, flags: JSON_THROW_ON_ERROR));
+        $this->open($project);
+        $source = $project->sources()->where('slug', 'the-nation')->firstOrFail();
+        $form = ['source_url' => 'https://www.thenationonlineng.net/sample-incident/?utm_source=test#story',
+            'title' => 'Sample incident report', 'published_at' => '2026-02-01', 'summary' => 'Sample evidence excerpt.'];
+        $page = fn () => Livewire::test(ListSources::class);
+        $page()->callTableAction('manualIntake', $source, data: array_replace($form, ['published_at' => '2026-01-31']))
+            ->assertHasActionErrors(['published_at']);
+        $page()->callTableAction('manualIntake', $source, data: array_replace($form, ['source_url' => 'https://other.example/story']))
+            ->assertHasActionErrors(['source_url']);
+        $page()->callTableAction('manualIntake', $source, data: $form)->assertHasNoActionErrors();
+        $entry = $project->entries()->where('source_url', 'https://thenationonlineng.net/sample-incident/')->sole();
+        $this->assertSame('pending', $entry->status);
+        $this->assertNull($entry->published_payload);
+        $this->assertSame($form['summary'], $entry->raw_payload['summary']);
+        $this->assertArrayNotHasKey('date', $entry->working_payload);
+        $page()->callTableAction('manualIntake', $source, data: array_replace($form, ['source_url' => 'https://thenationonlineng.net/sample-incident', 'title' => 'Duplicate']))
+            ->assertRedirect(EntryResource::getUrl('edit', ['record' => $entry]));
+        $this->assertSame($form['title'], $entry->fresh()->title);
+        $this->assertSame(1, $source->events()->where('action', 'manual_intake')->count());
+    }
+
+    public function test_directory_shows_compact_projects_and_opens_a_workspace(): void
+    {
+        $url = ProjectResource::workspaceUrl($this->first);
+        $this->get('/admin/projects')->assertOk()->assertSee('Open project')->assertSee($url, false)
+            ->assertSee($this->first->name)->assertSee($this->second->name)
+            ->assertDontSee($this->first->description)->assertDontSee('Source health');
+        $this->get($url)->assertOk()->assertSee($this->first->name);
+    }
+
+    public function test_project_directory_search_finds_projects_and_can_be_cleared(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        Filament::bootCurrentPanel();
+        Livewire::test(ListProjects::class)
+            ->assertSee($this->first->name)->assertSee($this->second->name)
+            ->set('search', 'Public Health')->assertSee($this->second->name)->assertDontSee($this->first->name)
+            ->set('search', 'no matching workspace')->assertSee('No matching projects')
+            ->set('search', '')->assertSee($this->first->name)->assertSee($this->second->name);
+    }
+
+    public function test_entry_list_is_scoped_and_cannot_open_a_record_under_another_project(): void
+    {
+        $this->open($this->first);
+        Livewire::test(ListEntries::class)->assertCanSeeTableRecords([$this->firstEntry])->assertCanNotSeeTableRecords([$this->secondEntry]);
+        $this->get('/admin/workspaces/'.$this->first->slug.'/entries/'.$this->secondEntry->id.'/edit')->assertNotFound();
+        $this->get('/admin/workspaces/'.$this->second->slug.'/entries/'.$this->secondEntry->id.'/edit')->assertOk();
+    }
+
+    public function test_sources_and_history_stay_in_the_selected_workspace(): void
+    {
+        $this->get('/admin/workspaces/'.$this->first->slug.'/sources')->assertOk()->assertDontSee('Second project source');
+        $this->get('/admin/workspaces/'.$this->second->slug.'/sources')->assertOk()->assertSee('Second project source');
+        $this->get('/admin/workspaces/'.$this->first->slug.'/collection-runs')->assertOk()->assertDontSee('Second project source');
+        $this->get('/admin/workspaces/'.$this->first->slug.'/exports')->assertOk()->assertSee('/api/v1/projects/'.$this->first->slug.'/entries')->assertDontSee('/api/v1/projects/'.$this->second->slug.'/entries');
+    }
+
+    public function test_project_api_tokens_cannot_be_issued_for_a_different_project_from_the_workspace(): void
+    {
+        $otherToken = ApiCredential::create(['project_id' => $this->second->id, 'name' => 'Other project credential', 'token_hash' => hash('sha256', 'other')]);
+        $this->open($this->first);
+        Livewire::test(ListApiCredentials::class)
+            ->assertCanNotSeeTableRecords([$otherToken])
+            ->callTableAction('issue', data: ['project_id' => $this->second->id, 'name' => 'Workspace application', 'days' => 30])
+            ->assertHasNoActionErrors();
+        $credential = ApiCredential::withoutGlobalScopes()->where('name', 'Workspace application')->firstOrFail();
+        $this->assertSame($this->first->id, $credential->project_id);
+    }
+}

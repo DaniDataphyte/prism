@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use Filament\Facades\Filament;
+use Filament\Pages\Page;
+
+class ProjectScope extends Page
+{
+    protected static ?string $title = 'Scope & topics';
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-adjustments-horizontal';
+
+    protected static ?int $navigationSort = 6;
+
+    protected string $view = 'filament.pages.project-scope';
+
+    public function getSubheading(): ?string
+    {
+        return Filament::getTenant()->name;
+    }
+}
