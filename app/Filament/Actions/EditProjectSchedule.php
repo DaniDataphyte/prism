@@ -16,7 +16,7 @@ class EditProjectSchedule
 {
     public static function make(): Action
     {
-        return Action::make('schedule')->label('Edit dates & timing')->modalHeading('Project dates and collection timing')->modalSubmitActionLabel('Save timing')
+        return Action::make('schedule')->authorize(fn () => auth()->user()->can('project-collection'))->label('Edit dates & timing')->modalHeading('Project dates and collection timing')->modalSubmitActionLabel('Save timing')
             ->fillForm(fn () => ['window_type' => Filament::getTenant()->coverage_ends_at ? 'range' : 'ongoing', 'starts_on' => Filament::getTenant()->starts_on->toDateTimeString()] + Filament::getTenant()->only(['refresh_minutes', 'collection_starts_at', 'coverage_ends_at', 'collection_deadline']))
             ->schema([
                 Section::make('Data time frame')->description('Choose which articles to include by publication time.')->schema([

@@ -12,7 +12,7 @@ class ReviewService
 {
     public function additionalIncident(Entry $source, User $user): Entry
     {
-        abort_unless($source->project->slug === 'security-observatory' && $user->canAccessTenant($source->project), 403);
+        abort_unless($source->project->slug === 'security-observatory' && $user->allowsProject($source->project, 'review'), 403);
 
         return DB::transaction(function () use ($source, $user) {
             $entry = Entry::create($source->only(['project_id', 'source_id', 'collection_run_id', 'source_url', 'content_hash', 'config_version', 'article_published_at', 'collected_at', 'raw_payload']) + [
@@ -28,7 +28,7 @@ class ReviewService
 
     public function act(Entry $entry, User $user, int $version, string $action, array $payload = [], ?string $notes = null): Entry
     {
-        abort_unless($user->is_active && in_array($user->role, ['admin', 'editor'], true), 403);
+        abort_unless($user->allowsProject($entry->project, in_array($action, ['approved', 'withdrawn'], true) ? 'publish' : 'review'), 403);
         abort_unless(in_array($action, ['saved', 'approved', 'rejected', 'withdrawn'], true), 422);
 
         return DB::transaction(function () use ($entry, $user, $version, $action, $payload, $notes) {

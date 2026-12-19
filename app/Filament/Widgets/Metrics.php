@@ -36,7 +36,7 @@ class Metrics extends StatsOverviewWidget
 
         return [
             Stat::make('Awaiting review', $project->entries()->where('status', 'pending')->count())->description('Entries in this project')->descriptionIcon('heroicon-o-inbox')->color('warning')->url(EntryResource::getUrl()),
-            Stat::make('Published entries', $project->entries()->whereNotNull('published_payload')->count())->description('Available through CSV and API')->descriptionIcon('heroicon-o-check-badge')->color('success')->url(Exports::getUrl()),
+            Stat::make('Published entries', $project->entries()->whereNotNull('published_payload')->count())->description('Available through CSV and API')->descriptionIcon('heroicon-o-check-badge')->color('success')->url(Exports::canAccess() ? Exports::getUrl() : null),
             Stat::make('Collection', $project->is_active ? 'Active' : 'Paused')->description($project->sources()->where('is_enabled', true)->where('paused_by_editor', false)->count().' of '.$project->sources()->count().' sources enabled')->descriptionIcon('heroicon-o-signal')->color($project->is_active ? 'success' : 'gray'),
             Stat::make('Last finished refresh', $last?->ended ? Carbon::parse($last->ended)->copy()->timezone(config('prism.display_timezone'))->format('d M H:i T') : 'Awaiting first pass')
                 ->description($last ? "{$last->sources} source runs · {$last->changed} new or updated · {$last->unchanged_count} unchanged · {$last->exceptions} partial, failed or cancelled" : 'Updates after the source runs finish'),

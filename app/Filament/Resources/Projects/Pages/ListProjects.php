@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Projects\Pages;
 
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Entry;
-use App\Models\Project;
 use App\Services\CollectionSettings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -69,9 +68,9 @@ class ListProjects extends Page
                 ->withCount(['sources', 'entries'])
                 ->when(trim($this->search) !== '', fn ($query) => $query->where('name', 'like', '%'.trim($this->search).'%'))
                 ->orderBy('name')->paginate(12),
-            'projectCount' => Project::count(),
-            'activeCount' => Project::where('is_active', true)->count(),
-            'pendingCount' => Entry::where('status', 'pending')->count(),
+            'projectCount' => auth()->user()->visibleProjects()->count(),
+            'activeCount' => auth()->user()->visibleProjects()->where('is_active', true)->count(),
+            'pendingCount' => Entry::whereIn('project_id', auth()->user()->visibleProjects()->select('id'))->where('status', 'pending')->count(),
         ];
     }
 }

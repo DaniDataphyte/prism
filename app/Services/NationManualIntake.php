@@ -22,7 +22,7 @@ class NationManualIntake
 
     public function submit(Project $project, Source $source, User $editor, array $data): Entry
     {
-        abort_unless(self::available($project, $source) && $editor->canAccessTenant($project), 403);
+        abort_unless(self::available($project, $source) && $editor->allowsProject($project, 'sources'), 403);
         $raw = Validator::make($data, [
             'source_url' => ['required', 'url:https', 'max:2048', 'regex:'.self::ARTICLE_URL],
             'title' => 'required|string|max:255',

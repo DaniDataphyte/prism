@@ -15,6 +15,7 @@ use App\Models\CollectionRun;
 use App\Models\Entry;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\DailyCollection;
 use App\Services\EntryIngestor;
 use App\Services\ProjectRegistry;
 use Filament\Facades\Filament;
@@ -70,6 +71,24 @@ class ProjectWorkspaceTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('project'));
         Filament::setTenant($project);
         Filament::bootCurrentPanel();
+    }
+
+    public function test_retry_day_preserves_checkpoints_and_completed_empty_results(): void
+    {
+        $this->first->update(['is_active' => true]);
+        $this->open($this->first);
+        $source = $this->first->sources()->where('slug', 'icir')->firstOrFail();
+        $source->update(['is_enabled' => true]);
+        $attributes = ['target_day' => '2026-08-19', 'kind' => 'day_archive', 'daily_scope' => DailyCollection::scope($this->first), 'config_version' => $this->first->config_version];
+        $failed = $this->first->runs()->create($attributes + ['source_id' => $source->id, 'status' => 'failed', 'checkpoint' => ['page' => 0, 'remaining' => ['https://www.icirnigeria.org/story']]]);
+        $empty = $this->first->runs()->create($attributes + ['source_id' => $this->firstEntry->source_id, 'status' => 'completed', 'finished_at' => now()]);
+        $other = $this->first->runs()->create(array_replace($attributes, ['target_day' => '2026-08-20', 'source_id' => $source->id, 'status' => 'failed']));
+        Livewire::test(CollectionCoverage::class)->set('day', '2026-08-19')->assertSee('Days with coverage gaps')
+            ->assertSee('Checked, zero matches')->call('retryDay', '2026-08-19');
+        $this->assertSame('waiting', $failed->fresh()->status);
+        $this->assertSame($failed->checkpoint, $failed->fresh()->checkpoint);
+        $this->assertSame('completed', $empty->fresh()->status);
+        $this->assertSame('failed', $other->fresh()->status);
     }
 
     public function test_nation_manual_intake_opens_one_pending_article_and_validates_its_source_and_date(): void

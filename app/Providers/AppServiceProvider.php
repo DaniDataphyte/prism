@@ -2,6 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\ProjectRole;
+use App\Models\User;
+use Filament\Facades\Filament;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        foreach (array_keys(ProjectRole::PERMISSIONS) as $permission) {
+            Gate::define('project-'.$permission, fn (User $user) => $user->allowsProject(Filament::getTenant(), $permission));
+        }
     }
 }

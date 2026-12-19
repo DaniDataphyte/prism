@@ -13,7 +13,7 @@ class SourceManagement
 {
     private function authorize(Project $project, User $user, ?Source $source = null): void
     {
-        abort_unless($user->is_active && in_array($user->role, ['admin', 'editor'], true), 403);
+        abort_unless($user->allowsProject($project, 'sources'), 403);
         if ($source) {
             abort_unless($source->project_id === $project->id, 404);
         }

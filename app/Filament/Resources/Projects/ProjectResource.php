@@ -32,7 +32,7 @@ class ProjectResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->withCount(['entries as pending_entries_count' => fn (Builder $query) => $query->where('status', 'pending')]);
+        return auth()->user()->visibleProjects()->withCount(['entries as pending_entries_count' => fn (Builder $query) => $query->where('status', 'pending')]);
     }
 
     public static function workspaceUrl(Project $project): string

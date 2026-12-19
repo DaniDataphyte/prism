@@ -65,7 +65,7 @@ class SourceResource extends Resource
             TextColumn::make('last_checked_at')->label('Last checked')->since()->placeholder('Not tested'),
             TextColumn::make('last_error')->label('Needs attention')->formatStateUsing(fn ($state) => $state ? SourceHealth::label($state) : null)->wrap()->placeholder('—'),
         ])->recordActions([
-            Action::make('manualIntake')->label('Add report from The Nation')->icon('heroicon-o-document-plus')
+            Action::make('manualIntake')->authorize(fn () => auth()->user()->can('project-sources'))->label('Add report from The Nation')->icon('heroicon-o-document-plus')
                 ->visible(fn (Source $record) => NationManualIntake::available(Filament::getTenant(), $record))
                 ->schema([
                     TextInput::make('source_url')->label('Article URL')->required()->url()->regex(NationManualIntake::ARTICLE_URL)->maxLength(2048)
@@ -74,13 +74,13 @@ class SourceResource extends Resource
                     DatePicker::make('published_at')->label('Article publication date')->required()->minDate(fn () => Filament::getTenant()->starts_on)->maxDate(today()),
                     Textarea::make('summary')->label('Evidence excerpt')->required()->maxLength(2000)->rows(4),
                 ])
-                ->modalSubmitActionLabel('Open in review')
+                ->modalSubmitActionLabel('Open entry')
                 ->action(function (Source $record, array $data) {
                     $entry = app(NationManualIntake::class)->submit(Filament::getTenant(), $record, auth()->user(), $data);
 
-                    return redirect(EntryResource::getUrl('edit', ['record' => $entry]));
+                    return redirect(EntryResource::entryUrl($entry));
                 }),
-            Action::make('review')->label('Review source')->icon('heroicon-o-eye')
+            Action::make('review')->authorize(fn () => auth()->user()->can('project-sources'))->label('Review source')->icon('heroicon-o-eye')
                 ->modalHeading(fn (Source $record) => $record->name)
                 ->modalContent(fn (Source $record) => view('filament.partials.source-review', ['source' => $record]))
                 ->fillForm(fn (Source $record) => ['name' => $record->name, 'website_url' => $record->pendingWebsiteCorrection()?->proposed_url ?? $record->url, 'feed_url' => $record->pendingFeedCorrection()?->feed_url ?? ($record->configuration['feed_url'] ?? null), 'editor_notes' => $record->editor_notes])
@@ -91,21 +91,21 @@ class SourceResource extends Resource
                 }),
             ActionGroup::make([
                 Action::make('entries')->label('Review collected entries')->icon('heroicon-o-document-text')->url(fn (Source $record) => EntryResource::getUrl('index', ['filters' => ['source_id' => ['value' => $record->id]], 'tab' => 'all'])),
-                Action::make('correction')->label('Suggest URL correction')->icon('heroicon-o-pencil-square')->modalDescription('The developer will review and test the correction before changing collection.')
+                Action::make('correction')->authorize(fn () => auth()->user()->can('project-sources'))->label('Suggest URL correction')->icon('heroicon-o-pencil-square')->modalDescription('The developer will review and test the correction before changing collection.')
                     ->fillForm(fn (Source $record) => ['proposed_url' => $record->url, 'feed_url' => $record->configuration['feed_url'] ?? null])
                     ->schema([TextInput::make('proposed_url')->label('Correct website URL')->url()->maxLength(2048), TextInput::make('feed_url')->label('Correct feed URL')->url()->maxLength(2048), Textarea::make('notes')->label('What needs correcting?')->required()->maxLength(5000)])
                     ->action(function (Source $record, array $data) {
                         app(SourceManagement::class)->request(Filament::getTenant(), auth()->user(), 'correction', $data, $record);
                         Notification::make()->success()->title('Correction sent for developer review')->send();
                     }),
-                Action::make('issue')->label('Report source problem')->icon('heroicon-o-flag')->schema([Textarea::make('notes')->label('Describe the problem')->required()->maxLength(5000)])
+                Action::make('issue')->authorize(fn () => auth()->user()->can('project-sources'))->label('Report source problem')->icon('heroicon-o-flag')->schema([Textarea::make('notes')->label('Describe the problem')->required()->maxLength(5000)])
                     ->action(function (Source $record, array $data) {
                         app(SourceManagement::class)->request(Filament::getTenant(), auth()->user(), 'issue', $data, $record);
                         Notification::make()->success()->title('Source problem recorded')->send();
                     }),
-                Action::make('pause')->label('Pause source')->icon('heroicon-o-pause')->color('warning')->visible(fn (Source $record) => ! $record->paused_by_editor)->requiresConfirmation()->modalDescription('Stop new collection from this source. Existing entries remain available for review.')
+                Action::make('pause')->authorize(fn () => auth()->user()->can('project-sources'))->label('Pause source')->icon('heroicon-o-pause')->color('warning')->visible(fn (Source $record) => ! $record->paused_by_editor)->requiresConfirmation()->modalDescription('Stop new collection from this source. Existing entries remain available for review.')
                     ->action(fn (Source $record) => app(SourceManagement::class)->pause(Filament::getTenant(), $record, auth()->user())),
-                Action::make('resume')->label('Resume source')->icon('heroicon-o-play')->visible(fn (Source $record) => $record->paused_by_editor && $record->is_enabled)->requiresConfirmation()
+                Action::make('resume')->authorize(fn () => auth()->user()->can('project-sources'))->label('Resume source')->icon('heroicon-o-play')->visible(fn (Source $record) => $record->paused_by_editor && $record->is_enabled)->requiresConfirmation()
                     ->action(fn (Source $record) => app(SourceManagement::class)->pause(Filament::getTenant(), $record, auth()->user(), false)),
             ])->label('More actions'),
         ]);

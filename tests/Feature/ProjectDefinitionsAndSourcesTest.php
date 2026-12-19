@@ -7,6 +7,7 @@ use App\Filament\Resources\Entries\Pages\EditEntry;
 use App\Filament\Resources\Sources\Pages\ListSources;
 use App\Models\CollectionRun;
 use App\Models\Project;
+use App\Models\ProjectRole;
 use App\Models\Source;
 use App\Models\SourceRequest;
 use App\Models\User;
@@ -45,6 +46,7 @@ class ProjectDefinitionsAndSourcesTest extends TestCase
         $this->definition = json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true, flags: JSON_THROW_ON_ERROR);
         $this->project = app(ProjectRegistry::class)->sync($this->definition);
         $this->editor = User::factory()->create();
+        $this->editor->projects()->attach($this->project, ['project_role_id' => ProjectRole::where('name', 'Editor')->value('id')]);
     }
 
     private function panel(): void

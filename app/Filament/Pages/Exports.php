@@ -15,6 +15,11 @@ class Exports extends Page
 
     protected string $view = 'filament.pages.exports';
 
+    public static function canAccess(): bool
+    {
+        return auth()->user()?->can('project-export') ?? false;
+    }
+
     public function getSubheading(): ?string
     {
         return 'Data from '.Filament::getTenant()->name;

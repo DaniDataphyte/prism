@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Entries;
 use App\Filament\Schemas\ProjectFieldForm;
 use App\Models\Entry;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Facades\Filament;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Textarea;
@@ -30,6 +31,11 @@ class EntryResource extends Resource
     public static function canCreate(): bool
     {
         return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return auth()->user()?->allowsProject($record->project, 'review') ?? false;
     }
 
     public static function canDelete($record): bool
@@ -73,9 +79,14 @@ class EntryResource extends Resource
         ]);
     }
 
+    public static function entryUrl(Entry $entry): string
+    {
+        return static::getUrl(auth()->user()->can('project-review') ? 'edit' : 'view', ['record' => $entry]);
+    }
+
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('collected_at', 'desc')->columns([
+        return $table->recordUrl(fn (Entry $record) => static::entryUrl($record))->defaultSort('collected_at', 'desc')->columns([
             TextColumn::make('title')->description(fn (Entry $record) => $record->incident_assessment['scope'] ?? null)->label('Headline')->searchable()->wrap()->limit(100),
             TextColumn::make('source.name')->label('Outlet')->searchable(),
             TextColumn::make('status')->badge()->color(fn ($state) => match ($state) {
@@ -87,11 +98,14 @@ class EntryResource extends Resource
         ])->filters([
             SelectFilter::make('source_id')->label('Outlet')->relationship('source', 'name', modifyQueryUsing: fn (Builder $query) => $query->where('project_id', Filament::getTenant()->id)),
             SelectFilter::make('status')->options(['pending' => 'Awaiting review', 'approved' => 'Approved', 'rejected' => 'Rejected']),
-        ])->recordActions([EditAction::make()->label('Review')]);
+        ])->recordActions([
+            EditAction::make()->label('Review'),
+            ViewAction::make()->visible(fn () => ! auth()->user()->can('project-review')),
+        ]);
     }
 
     public static function getPages(): array
     {
-        return ['index' => Pages\ListEntries::route('/'), 'edit' => Pages\EditEntry::route('/{record}/edit')];
+        return ['index' => Pages\ListEntries::route('/'), 'view' => Pages\ViewEntry::route('/{record}'), 'edit' => Pages\EditEntry::route('/{record}/edit')];
     }
 }

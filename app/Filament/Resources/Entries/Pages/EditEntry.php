@@ -26,7 +26,7 @@ class EditEntry extends EditRecord
     {
         return [
             Action::make('source')->label('Open original')->link()->color('gray')->icon('heroicon-o-arrow-top-right-on-square')->url(fn () => $this->record->source_url)->openUrlInNewTab(),
-            Action::make('approve')->label('Approve & publish')->icon('heroicon-o-check')->extraAttributes(['class' => 'prism-review-approve'])->color('success')->requiresConfirmation()->modalDescription('Publish the saved editorial entry to CSV and API consumers.')->action(function () {
+            Action::make('approve')->authorize(fn () => auth()->user()->can('project-publish'))->label('Approve & publish')->icon('heroicon-o-check')->extraAttributes(['class' => 'prism-review-approve'])->color('success')->requiresConfirmation()->modalDescription('Publish the saved editorial entry to CSV and API consumers.')->action(function () {
                 $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
                 $this->record = $this->withFormErrors(fn () => app(ReviewService::class)->act($this->record, auth()->user(), $this->record->lock_version, 'approved'));
                 $this->fillForm();
@@ -55,7 +55,7 @@ class EditEntry extends EditRecord
                 $this->fillForm();
                 Notification::make()->success()->title('Entry rejected')->body('Any previously approved version remains live. Use Withdraw to remove it.')->send();
             }),
-            Action::make('withdraw')->label('Withdraw live version')->outlined()->color('danger')->visible(fn () => $this->record->published_payload !== null)->requiresConfirmation()->action(function () {
+            Action::make('withdraw')->authorize(fn () => auth()->user()->can('project-publish'))->label('Withdraw live version')->outlined()->color('danger')->visible(fn () => $this->record->published_payload !== null)->requiresConfirmation()->action(function () {
                 $this->record = app(ReviewService::class)->act($this->record, auth()->user(), (int) $this->data['lock_version'], 'withdrawn');
                 $this->fillForm();
                 Notification::make()->success()->title('Removed from CSV and API')->send();

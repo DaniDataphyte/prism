@@ -27,6 +27,9 @@ class CreateEditor extends Command
         $user->role = $this->option('admin') ? 'admin' : 'editor';
         $user->save();
         $this->info('User created. Sign in at /admin.');
+        if (! $this->option('admin')) {
+            $this->info('Assign project access under Users & roles.');
+        }
 
         return self::SUCCESS;
     }

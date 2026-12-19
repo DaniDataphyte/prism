@@ -8,6 +8,7 @@ use App\Models\ApiCredential;
 use App\Models\CollectionRun;
 use App\Models\Entry;
 use App\Models\Project;
+use App\Models\ProjectRole;
 use App\Models\User;
 use App\Services\CollectionDispatcher;
 use App\Services\EntryIngestor;
@@ -41,6 +42,7 @@ class PrismWorkflowTest extends TestCase
         }
         $this->project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true, flags: JSON_THROW_ON_ERROR));
         $this->editor = User::factory()->create();
+        $this->editor->projects()->attach($this->project, ['project_role_id' => ProjectRole::where('name', 'Editor')->value('id')]);
         $this->run = CollectionRun::create(['project_id' => $this->project->id, 'source_id' => $this->project->sources()->where('slug', 'punch')->first()->id, 'config_version' => $this->project->config_version]);
     }
 

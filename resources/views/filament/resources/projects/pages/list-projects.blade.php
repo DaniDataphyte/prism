@@ -39,7 +39,7 @@
                 <div class="prism-directory-empty">
                     <x-filament::icon icon="heroicon-o-folder" />
                     <h3>{{ $search !== '' ? 'No matching projects' : 'No monitoring projects yet' }}</h3>
-                    <p>{{ $search !== '' ? 'Try another project name.' : 'Projects will appear here once a developer configures them.' }}</p>
+                    <p>{{ $search !== '' ? 'Try another project name.' : (auth()->user()->role === 'admin' ? 'Projects will appear here once a developer configures them.' : 'Ask a super admin to assign you a project.') }}</p>
                     @if($search !== '')<button type="button" wire:click="$set('search', '')">Clear search</button>@endif
                 </div>
             @endforelse

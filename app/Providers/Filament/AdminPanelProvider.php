@@ -2,7 +2,10 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Access\ManageRoles;
+use App\Filament\Access\ManageUsers;
 use App\Filament\Resources\Projects\ProjectResource;
+use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,6 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop(false)
             ->maxContentWidth('6xl')
             ->resources([ProjectResource::class])
+            ->pages([ManageUsers::class, ManageRoles::class])
             ->homeUrl(fn () => ProjectResource::getUrl(panel: 'admin'));
     }
 
@@ -43,6 +47,10 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarWidth('15rem')
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->login()
+            ->userMenuItems([
+                Action::make('manageUsers')->label('Users & roles')->icon('heroicon-o-users')
+                    ->visible(fn () => ManageUsers::canAccess())->url(fn () => ManageUsers::getUrl(panel: 'admin', tenant: null)),
+            ])
             ->colors([
                 'primary' => [400 => '#4fa6de', 600 => '#3170a9', 700 => '#336b82'] + Color::hex('#3170a9'),
                 'info' => [400 => '#4fa6de', 600 => '#3170a9'] + Color::hex('#4fa6de'),
