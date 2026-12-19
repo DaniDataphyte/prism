@@ -21,7 +21,7 @@ class CollectionHandoffTest extends TestCase
         Queue::fake();
         foreach (['election-issues-2027' => 18, 'security-observatory' => 2] as $slug => $count) {
             $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path("projects/$slug.json")), true));
-            $project->update(['is_active' => true]);
+            $project->update(['is_active' => true, 'starts_on' => now()->startOfDay()]);
             $project->sources()->orderBy('id')->limit($count)->update(['is_enabled' => true]);
         }
         $runner = $this->mock(ScraperRunner::class);

@@ -59,7 +59,7 @@ class PrismWorkflowTest extends TestCase
     private function approve(Entry $entry): Entry
     {
         $service = app(ReviewService::class);
-        $entry = $service->act($entry, $this->editor, $entry->lock_version, 'saved', array_replace($entry->working_payload, ['topics' => ['technology-preparedness']]));
+        $entry = $service->act($entry, $this->editor, $entry->lock_version, 'saved', array_replace($entry->working_payload, ['topics' => ['election-technology']]));
 
         return $service->act($entry, $this->editor, $entry->lock_version, 'approved');
     }
@@ -132,7 +132,7 @@ class PrismWorkflowTest extends TestCase
         $entry = $this->entry();
         $this->assertSame(['none-applicable'], $entry->working_payload['topics']);
         $valid = $entry->working_payload;
-        foreach ([['topics' => []], ['topics' => ['none-applicable', 'technology-preparedness']], ['summary' => '']] as $invalid) {
+        foreach ([['topics' => []], ['topics' => ['none-applicable', 'election-technology']], ['summary' => '']] as $invalid) {
             $entry->update(['working_payload' => array_replace($valid, $invalid)]);
             try {
                 app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'approved');
@@ -164,12 +164,12 @@ class PrismWorkflowTest extends TestCase
     public function test_csv_uses_approved_payload_and_escapes_formulas(): void
     {
         $entry = $this->entry();
-        $entry = app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'saved', array_replace($entry->working_payload, ['title' => '=SUM(1,1)', 'topics' => ['violence-security']]));
+        $entry = app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'saved', array_replace($entry->working_payload, ['title' => '=SUM(1,1)', 'topics' => ['election-violence']]));
         $entry = app(ReviewService::class)->act($entry, $this->editor, $entry->lock_version, 'approved');
         $url = $this->api().'.csv';
         $csv = $this->withToken('test-token')->get($url)->assertOk()->streamedContent();
         $this->assertStringContainsString("'=SUM(1,1)", $csv);
-        $this->assertStringContainsString('violence-security', $csv);
+        $this->assertStringContainsString('election-violence', $csv);
         $this->assertStringNotContainsString('raw_payload', $csv);
     }
 
@@ -298,7 +298,7 @@ class PrismWorkflowTest extends TestCase
         Filament::setTenant($this->project);
         Filament::bootCurrentPanel();
         Livewire::test(EditEntry::class, ['record' => $entry->id])
-            ->fillForm(['working_payload.title' => 'Reviewed headline', 'working_payload.topics' => ['technology-preparedness']])
+            ->fillForm(['working_payload.title' => 'Reviewed headline', 'working_payload.topics' => ['election-technology']])
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame('Reviewed headline', $entry->fresh()->working_payload['title']);
         $this->assertSame('Captured source text.', $entry->fresh()->working_payload['body']);
@@ -313,7 +313,7 @@ class PrismWorkflowTest extends TestCase
         Filament::setTenant($this->project);
         Filament::bootCurrentPanel();
         Livewire::test(EditEntry::class, ['record' => $entry->id])
-            ->fillForm(['working_payload.title' => 'Published headline', 'working_payload.topics' => ['technology-preparedness'], 'review_notes' => 'Internal verification note'])
+            ->fillForm(['working_payload.title' => 'Published headline', 'working_payload.topics' => ['election-technology'], 'review_notes' => 'Internal verification note'])
             ->callAction('approve')->assertHasNoFormErrors();
         $this->assertSame('Published headline', $entry->fresh()->published_payload['title']);
         $this->assertSame('Internal verification note', $entry->fresh()->review_notes);

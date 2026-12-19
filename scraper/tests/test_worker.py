@@ -11,6 +11,15 @@ class WorkerTests(unittest.TestCase):
         return {'allowed_hosts': ['example.com'], 'feed_url': 'https://example.com/feed/',
                 'starts_on': '2026-08-19', 'keywords': ['election'], 'limit': 1}
 
+    def test_daily_window_uses_lagos_midnight_and_project_cutoff(self):
+        c = Collector(dict(self.config(), target_day='2026-08-20'))
+        self.assertFalse(c._in_scope(parse_date('2026-08-19T22:59:59Z')))
+        self.assertTrue(c._in_scope(parse_date('2026-08-19T23:00:00Z')))
+        self.assertTrue(c._in_scope(parse_date('2026-08-20T22:59:59Z')))
+        self.assertFalse(c._in_scope(parse_date('2026-08-20T23:00:00Z')))
+        c.config['ends_at'] = '2026-08-20T12:00:00Z'
+        self.assertFalse(c._in_scope(parse_date('2026-08-20T12:00:01Z')))
+
     def test_archive_batch_resumes_from_saved_links(self):
         listing = 'https://example.com/archive'
         config = dict(self.config(), archive_urls=[listing], archive_task={'page': 0})

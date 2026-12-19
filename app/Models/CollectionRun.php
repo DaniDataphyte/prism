@@ -11,7 +11,7 @@ class CollectionRun extends Model
 
     protected function casts(): array
     {
-        return ['diagnostics' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
+        return ['checkpoint' => 'array', 'diagnostics' => 'array', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
     }
 
     public function project(): BelongsTo

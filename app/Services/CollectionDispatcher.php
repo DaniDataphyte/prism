@@ -35,22 +35,34 @@ class CollectionDispatcher
 
                 return 0;
             }
+            DailyCollection::planHistory($project);
+            $today = now(DailyCollection::ZONE)->toDateString();
+            $yesterday = now(DailyCollection::ZONE)->subDay()->toDateString();
             $due = ! $project->next_collection_at?->isFuture();
             $outstanding = $project->runs()->whereIn('status', ['waiting', 'queued', 'running'])
-                ->get(['source_id', 'kind'])->keyBy(fn ($run) => $run->source_id.':'.$run->kind);
+                ->get(['source_id', 'kind', 'target_day'])->keyBy(fn ($run) => $run->source_id.':'.$run->kind.':'.$run->target_day);
+            $previous = $project->runs()->where('target_day', $yesterday)->whereIn('kind', ['refresh', 'closing'])->get(['source_id', 'kind'])->groupBy('kind');
+            $closingDue = ($previous->get('refresh') ?? collect())->pluck('source_id')->diff(($previous->get('closing') ?? collect())->pluck('source_id'))->flip();
+            $start = $project->starts_on->copy()->timezone(DailyCollection::ZONE)->toDateString();
+            $end = $project->coverage_ends_at?->copy()->timezone(DailyCollection::ZONE)->toDateString();
+            if ($previous->isNotEmpty() && ! $project->runs()->where('kind', 'refresh')->where('target_day', $today)->exists()) {
+                $due = true;
+            }
             $plannedAt = now();
             $count = 0;
             foreach ($project->sources()->where('is_enabled', true)->where('paused_by_editor', false)->get() as $source) {
-                $kinds = ($due || $manual) ? ['refresh'] : [];
-                $progress = $source->archive_progress ?? [];
-                if (! empty($source->configuration['archive_urls']) && ! in_array($progress['status'] ?? '', ['traversed', 'blocked'], true)) {
-                    $kinds[] = 'archive';
+                $kinds = [];
+                if (($due || $manual) && $start <= $today && (! $end || $today <= $end)) {
+                    $kinds['refresh'] = $today;
                 }
-                foreach ($kinds as $kind) {
-                    if ($outstanding->has($source->id.':'.$kind)) {
+                if ($closingDue->has($source->id)) {
+                    $kinds['closing'] = $yesterday;
+                }
+                foreach ($kinds as $kind => $day) {
+                    if ($outstanding->has($source->id.':'.$kind.':'.$day) || $outstanding->has($source->id.':'.$kind.':')) {
                         continue;
                     }
-                    $project->runs()->create(['created_at' => $plannedAt, 'source_id' => $source->id, 'requested_by' => $userId, 'config_version' => $project->config_version, 'status' => 'waiting', 'kind' => $kind]);
+                    $project->runs()->create(['created_at' => $plannedAt, 'target_day' => $day, 'source_id' => $source->id, 'requested_by' => $userId, 'config_version' => $project->config_version, 'status' => 'waiting', 'kind' => $kind]);
                     $count++;
                 }
             }
@@ -60,6 +72,12 @@ class CollectionDispatcher
 
             return $count;
         });
+    }
+
+    public function continueHistory(Project $project): void
+    {
+        $this->plan($project, false);
+        $this->admit();
     }
 
     public function admit(): void
@@ -78,7 +96,11 @@ class CollectionDispatcher
                 if (! $project) {
                     return;
                 }
-                $run = $project->runs()->where('status', 'waiting')->oldest('id')->lockForUpdate()->firstOrFail();
+                $lastKind = $project->runs()->whereNotNull('started_at')->orderByDesc('started_at')->orderByDesc('id')->value('kind');
+                $preferLive = $lastKind === 'day_archive' || $lastKind === null;
+                $run = $project->runs()->where('status', 'waiting')
+                    ->orderByRaw("CASE WHEN kind IN ('refresh','closing') THEN ? ELSE ? END", [$preferLive ? 0 : 1, $preferLive ? 1 : 0])
+                    ->oldest('id')->lockForUpdate()->firstOrFail();
                 $run->update(['status' => 'queued']);
                 $project->update(['last_turn_at' => now()->format('Y-m-d H:i:s.u')]);
                 $job = CollectSource::dispatch($run->id)->onQueue('scraping');

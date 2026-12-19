@@ -1,14 +1,23 @@
 {
     "slug": "election-issues-2027",
     "name": "2027 Election Issues and Media Framing Monitor",
-    "description": "Monitor reporting on five electoral issues and examine the evidence, voices, and framing in Nigerian media coverage. Collection scope begins on 19 August 2026; archive completeness is tracked separately from current-feed monitoring.",
+    "description": "Monitor reporting on 14 electoral issues and examine the evidence, voices, and framing in Nigerian media coverage. Collection scope begins on 19 August 2026; archive completeness is tracked separately from current-feed monitoring.",
     "starts_on": "2026-08-19",
     "topics": {
-        "violence-security": "Electoral Violence and Campaign Security",
-        "technology-preparedness": "Election Technology and INEC Operational Preparedness",
-        "electoral-act-finance": "Implementation of the Electoral Act 2026 and Campaign Finance",
-        "disinformation-ai": "Disinformation, AI, and Digital Information Manipulation",
-        "primaries-democratic-space": "Party Primaries, Legal Disputes, and Democratic Space"
+        "disinformation": "Disinformation",
+        "ai": "AI",
+        "digital-information-manipulation": "Digital information manipulation",
+        "election-violence": "Election violence",
+        "campaign-security": "Campaign security",
+        "electoral-act-2026": "Implementation of the Electoral Act 2026",
+        "campaign-finance": "Campaign finance",
+        "election-technology": "Election technology",
+        "inec-operational-preparedness": "INEC Operational Preparedness",
+        "party-primaries": "Party Primaries",
+        "legal-disputes": "Legal Disputes",
+        "democratic-space": "Democratic Space",
+        "religion": "Religion",
+        "politics-money": "Politics money"
     },
     "fields": [
         {
@@ -290,6 +299,9 @@
             "adapter": "html",
             "listing_urls": [
                 "https://newscentraltv.com/"
+            ],
+            "archive_urls": [
+                "https://newscentraltv.com/2026/08/19/"
             ]
         },
         {
@@ -319,6 +331,9 @@
             "adapter": "html",
             "listing_urls": [
                 "https://thewhistler.ng/"
+            ],
+            "archive_urls": [
+                "https://thewhistler.ng/2026/08/19/"
             ]
         },
         {
@@ -338,6 +353,57 @@
             "listing_urls": [
                 "https://independent.ng/"
             ]
+        },
+        {
+            "slug": "daily-post",
+            "name": "Daily Post Nigeria",
+            "url": "https://dailypost.ng",
+            "feed_url": "https://dailypost.ng/feed/",
+            "adapter": "feed_content"
+        },
+        {
+            "slug": "icir",
+            "name": "International Centre for Investigative Reporting (ICIR)",
+            "url": "https://www.icirnigeria.org",
+            "feed_url": "https://www.icirnigeria.org/feed/",
+            "adapter": "rss",
+            "archive_urls": [
+                "https://www.icirnigeria.org/2026/08/19/",
+                "https://www.icirnigeria.org/2026/08/20/",
+                "https://www.icirnigeria.org/2026/08/21/",
+                "https://www.icirnigeria.org/2026/08/22/",
+                "https://www.icirnigeria.org/2026/08/23/",
+                "https://www.icirnigeria.org/2026/08/24/",
+                "https://www.icirnigeria.org/2026/08/25/",
+                "https://www.icirnigeria.org/2026/08/26/",
+                "https://www.icirnigeria.org/2026/08/27/",
+                "https://www.icirnigeria.org/2026/08/28/",
+                "https://www.icirnigeria.org/2026/08/29/",
+                "https://www.icirnigeria.org/2026/08/30/",
+                "https://www.icirnigeria.org/2026/08/31/"
+            ],
+            "link_selector": ".tdb-category-loop-posts h3.entry-title a[href]"
+        },
+        {
+            "slug": "factcheckhub",
+            "name": "FactCheckHub",
+            "url": "https://factcheckhub.com",
+            "feed_url": "https://factcheckhub.com/feed/",
+            "adapter": "feed_content"
+        },
+        {
+            "slug": "dubawa",
+            "name": "DUBAWA",
+            "url": "https://dubawa.org",
+            "feed_url": "https://dubawa.org/feed/",
+            "adapter": "rss"
+        },
+        {
+            "slug": "peoples-gazette",
+            "name": "Peoples Gazette",
+            "url": "https://gazettengr.com",
+            "feed_url": "https://gazettengr.com/feed/",
+            "adapter": "rss"
         }
     ],
     "schema_version": 1

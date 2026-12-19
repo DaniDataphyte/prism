@@ -8,6 +8,7 @@ import re
 import socket
 import sys
 import time
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit, urlunsplit, parse_qsl, urlencode
 from urllib.robotparser import RobotFileParser
@@ -121,6 +122,8 @@ class Collector:
 
     def _in_scope(self, date):
         cutoff = datetime.fromisoformat(self.config['starts_on']).replace(tzinfo=timezone.utc)
+        if date is not None and self.config.get('target_day') and date.astimezone(ZoneInfo('Africa/Lagos')).date().isoformat() != self.config['target_day']:
+            return False
         return date is not None and cutoff <= date <= min(datetime.now(timezone.utc), parse_date(self.config.get('ends_at')) or datetime.max.replace(tzinfo=timezone.utc))
 
     def _limit(self):
@@ -326,7 +329,8 @@ class Collector:
         task = self.config['archive_task']
         self.method = 'browser' if self.config.get('adapter') == 'browser' else 'html'
         urls = task.get('remaining')
-        if urls is None:
+        fresh_listing = urls is None
+        if fresh_listing:
             listing = self.config['archive_urls'][task['page']]
             if not self.permitted(listing):
                 raise ValueError('Archive page is disallowed by robots.txt')
@@ -340,6 +344,8 @@ class Collector:
             if not urls or len(urls) > 2000:
                 raise ValueError('Archive page needs review: no matching links or more than 2000 candidates')
         result = self._extract_articles(urls[:5], [], len(urls))
+        if fresh_listing and self.config.get('target_day'):
+            result['listing_candidates'] = urls
         result['remaining'] = [item['url'] for item in result['errors']] + urls[5:]
         return result
 

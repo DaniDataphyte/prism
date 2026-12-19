@@ -30,6 +30,11 @@ class DefinitionValidator
             'sources.*.adapter' => ['sometimes', Rule::in(['rss', 'feed_content', 'html', 'browser'])],
             'sources.*.fallbacks' => 'sometimes|array|max:3',
             'sources.*.fallbacks.*' => ['string', Rule::in(['rss', 'feed_content', 'html', 'browser'])],
+            'sources.*.archive_days' => 'sometimes|array|max:5000',
+            'sources.*.archive_days.*' => 'required|array:pages,exhaustive',
+            'sources.*.archive_days.*.pages' => 'required|list|min:1|max:1000',
+            'sources.*.archive_days.*.pages.*' => 'required|url:https|max:2048',
+            'sources.*.archive_days.*.exhaustive' => 'sometimes|boolean',
             'sources.*.archive_urls' => 'sometimes|list|max:1000',
             'sources.*.archive_urls.*' => 'required|url:https|max:2048',
             'sources.*.listing_urls' => 'sometimes|array|max:3',
@@ -64,6 +69,9 @@ class DefinitionValidator
             }
         }
         foreach ($definition['sources'] as $source) {
+            foreach (array_keys($source['archive_days'] ?? []) as $day) {
+                Validator::make(['day' => $day], ['day' => 'required|date_format:Y-m-d'])->validate();
+            }
             $methods = array_merge([$source['adapter'] ?? 'rss'], $source['fallbacks'] ?? []);
             if (array_intersect($methods, ['rss', 'feed_content']) && empty($source['feed_url'])) {
                 throw ValidationException::withMessages(['sources' => 'Feed methods require a feed URL: '.$source['slug']]);

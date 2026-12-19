@@ -148,7 +148,7 @@ class ProjectDefinitionsAndSourcesTest extends TestCase
         }
         $this->panel();
         Livewire::test(EditEntry::class, ['record' => $entry->id])->assertSee('Amount reported')->assertSee('Evidence verified')->assertSee('Coverage level')
-            ->fillForm(['working_payload.coverage' => 'national', 'working_payload.verified' => false, 'working_payload.topics' => ['technology-preparedness']])
+            ->fillForm(['working_payload.coverage' => 'national', 'working_payload.verified' => false, 'working_payload.topics' => ['election-technology']])
             ->callAction('approve')->assertHasNoFormErrors();
         $entry->refresh();
         $this->assertSame(2500, $entry->published_payload['amount']);

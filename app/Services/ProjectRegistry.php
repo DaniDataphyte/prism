@@ -31,12 +31,12 @@ class ProjectRegistry
                 'config_version' => $version,
             ]);
             foreach ($definition['sources'] as $source) {
-                $addresses = array_filter(array_merge([$source['url'], $source['feed_url'] ?? null], $source['listing_urls'] ?? [], $source['archive_urls'] ?? []));
+                $addresses = array_filter(array_merge([$source['url'], $source['feed_url'] ?? null], $source['listing_urls'] ?? [], $source['archive_urls'] ?? [], ...array_column($source['archive_days'] ?? [], 'pages')));
                 $configuration = [
                     'adapter' => $source['adapter'] ?? 'rss', 'url' => $source['url'], 'feed_url' => $source['feed_url'] ?? null,
                     'allowed_hosts' => array_values(array_unique(array_map(fn ($url) => parse_url($url, PHP_URL_HOST), $addresses))),
                     'keywords' => $definition['keywords'], 'starts_on' => $definition['starts_on'],
-                ] + collect($source)->only(['body_selectors', 'field_selectors', 'fallbacks', 'archive_urls', 'listing_urls', 'link_selector', 'article_url_pattern', 'min_feed_body_chars', 'asset_hosts'])->all();
+                ] + collect($source)->only(['body_selectors', 'field_selectors', 'fallbacks', 'archive_urls', 'archive_days', 'listing_urls', 'link_selector', 'article_url_pattern', 'min_feed_body_chars', 'asset_hosts'])->all();
                 $existing = $project->sources()->where('slug', $source['slug'])->first();
                 if ($existing && $existing->configuration != $configuration) {
                     $existing->update(['archive_progress' => null, 'is_enabled' => false, 'health' => 'untested', 'last_checked_at' => null, 'last_error' => null, 'last_method' => null, 'last_diagnostics' => null]);
