@@ -15,12 +15,15 @@ class DefinitionValidator
             'slug' => 'required|string|regex:/^[a-z][a-z0-9-]{1,99}$/',
             'name' => 'required|string|max:255', 'description' => 'required|string|max:10000', 'starts_on' => 'required|date_format:Y-m-d',
             'topics' => 'present|array', 'topics.*' => 'required|string|max:255',
+            'reporting' => 'sometimes|array', 'reporting.unit' => 'required_with:reporting|in:article,incident,issue', 'reporting.origins' => 'sometimes|boolean', 'reporting.compare' => 'sometimes|array', 'reporting.compare.*' => ['string', 'distinct', Rule::in(array_column(array_filter($definition['fields'] ?? [], fn ($f) => is_array($f) && ($f['export'] ?? true) && ($f['api'] ?? true)), 'key'))],
             'fields' => 'required|array|min:2', 'fields.*' => 'required|array',
             'fields.*.key' => 'required|string|regex:/^[a-z][a-z0-9_]{0,63}$/|distinct',
             'fields.*.label' => 'required|string|max:255', 'fields.*.type' => ['required', Rule::in(ProjectFields::TYPES)],
             'fields.*.required' => 'sometimes|boolean', 'fields.*.required_on_draft' => 'sometimes|boolean',
             'fields.*.editable' => 'sometimes|boolean', 'fields.*.collect' => 'sometimes|boolean', 'fields.*.export' => 'sometimes|boolean',
             'fields.*.max_length' => 'sometimes|integer|min:1|max:500000', 'fields.*.integer' => 'sometimes|boolean', 'fields.*.min' => 'sometimes|numeric', 'fields.*.max' => 'sometimes|numeric',
+            'fields.*.meaning' => 'nullable|string|max:1000', 'fields.*.unit' => 'nullable|string|max:100',
+            'fields.*.map_from' => 'sometimes|in:title,author,body,summary,published_at,source_url',
             'fields.*.options' => 'sometimes|array', 'fields.*.options.*' => 'required|string|max:255',
             'fields.*.options_from' => ['sometimes', Rule::in(['topics'])],
             'keywords' => 'present|array', 'keywords.*' => 'required|string|max:200',
@@ -61,7 +64,7 @@ class DefinitionValidator
             throw ValidationException::withMessages(['fields' => 'Title length cannot exceed 255.']);
         }
         foreach ($definition['fields'] as $field) {
-            if (in_array($field['key'], ['id', 'source_url', 'outlet', 'approved_at'], true)) {
+            if (in_array($field['key'], ['id', 'source_url', 'outlet', 'approved_at', 'review_status', 'publication_status', 'record_id', 'report_count', 'outlet_count', 'identified_origin_count', 'field_decisions', 'source_reports'], true)) {
                 throw ValidationException::withMessages(['fields' => 'Reserved envelope field: '.$field['key']]);
             }
             if (in_array($field['type'], ['select', 'multiselect'], true) && ! isset($field['options']) && ! isset($field['options_from'])) {

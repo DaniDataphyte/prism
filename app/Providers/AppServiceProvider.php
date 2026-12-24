@@ -26,5 +26,6 @@ class AppServiceProvider extends ServiceProvider
         foreach (array_keys(ProjectRole::PERMISSIONS) as $permission) {
             Gate::define('project-'.$permission, fn (User $user) => $user->allowsProject(Filament::getTenant(), $permission));
         }
+        \Filament\Support\Facades\FilamentTimezone::set(config('prism.display_timezone'));
     }
 }

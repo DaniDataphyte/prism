@@ -27,6 +27,6 @@
     @endif
     <p class="text-gray-500">Correct the name, website URL, feed URL, or notes below. Name and notes save immediately; URL changes are submitted for developer testing.</p>
     @if($source->events()->exists())
-        <details><summary class="cursor-pointer">Recent changes</summary><ul class="mt-2 space-y-1">@foreach($source->events()->limit(5)->get() as $event)<li>{{ ucfirst(str_replace('_',' ',$event->action)) }} · {{ $event->created_at->format('j M Y, H:i') }}</li>@endforeach</ul></details>
+        <details><summary class="cursor-pointer">Recent changes</summary><ul class="mt-2 space-y-1">@foreach($source->events()->limit(5)->get() as $event)<li>{{ ucfirst(str_replace('_',' ',$event->action)) }} · {{ $event->created_at->copy()->timezone(config('prism.display_timezone'))->format('j M Y, H:i T') }}</li>@endforeach</ul></details>
     @endif
 </div>

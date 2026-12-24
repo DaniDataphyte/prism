@@ -26,13 +26,13 @@ class ProjectFieldForm
                 'textarea' => Textarea::make($key)->rows($original && $field['key'] === 'body' ? 20 : 3)->maxLength($field['max_length'] ?? 10000),
                 'select' => Select::make($key)->options(app(ProjectFields::class)->options($project, $field)),
                 'multiselect' => CheckboxList::make($key)->options(app(ProjectFields::class)->options($project, $field)),
-                'number' => TextInput::make($key)->numeric()->minValue($field['min'] ?? null)->maxValue($field['max'] ?? null),
+                'number' => TextInput::make($key)->numeric()->suffix($field['unit'] ?? null)->minValue($field['min'] ?? null)->maxValue($field['max'] ?? null),
                 'boolean' => Toggle::make($key),
                 'date' => DatePicker::make($key),
                 'url' => TextInput::make($key)->url()->maxLength($field['max_length'] ?? 2048),
                 default => TextInput::make($key)->maxLength($field['max_length'] ?? 255),
             };
-            $component->label($field['label']);
+            $component->label($field['label'])->helperText($field['meaning'] ?? null);
             if ($original) {
                 $component->disabled()->dehydrated(false);
             } else {

@@ -93,3 +93,15 @@
 .fi-btn:is(.prism-review-approve,.prism-review-reject) > .fi-icon { color: currentColor; }
 .fi-btn:is(.prism-review-approve,.prism-review-reject):hover { filter: brightness(.9); }
 .fi-btn:is(.prism-review-approve,.prism-review-reject):focus-visible { outline: 2px solid #4fa6de; outline-offset: 3px; }
+
+.prism-project-sources .fi-dropdown-panel {
+    height: min(15rem, 35dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.prism-project-sources .fi-select-input-value-badges-ctn {
+    max-height: 7rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}

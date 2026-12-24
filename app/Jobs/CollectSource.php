@@ -62,7 +62,7 @@ class CollectSource implements ShouldQueue
             DB::transaction(function () use ($run, $result, $ingestor, $archive, $progress) {
                 $project = Project::whereKey($run->project_id)->lockForUpdate()->firstOrFail();
                 $source = Source::whereKey($run->source_id)->lockForUpdate()->firstOrFail();
-                if (! $project->is_active || $project->collection_starts_at?->isFuture() || $project->collection_deadline?->isPast() || ! $source->is_enabled || $source->paused_by_editor || $project->config_version !== $run->config_version || $project->starts_on != $run->project->starts_on || $project->coverage_ends_at != $run->project->coverage_ends_at) {
+                if (! $project->is_active || $project->collection_starts_at?->isFuture() || $project->collection_deadline?->isPast() || ! $source->is_enabled || $source->paused_by_editor || $source->configuration != $run->source->configuration || $project->config_version !== $run->config_version || $project->starts_on != $run->project->starts_on || $project->coverage_ends_at != $run->project->coverage_ends_at) {
                     $run->update(['status' => 'cancelled', 'finished_at' => now()]);
 
                     return;

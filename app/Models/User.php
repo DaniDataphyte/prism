@@ -27,9 +27,21 @@ class User extends Authenticatable implements FilamentUser, HasTenants
 
     protected $attributes = ['role' => 'editor', 'is_active' => true];
 
+    public const ACCOUNT_ROLES = ['admin' => 'Super Admin', 'source_admin' => 'Admin', 'editor' => 'Editor', 'supervisor' => 'Supervisor'];
+
+    public function canSubmitSources(): bool
+    {
+        return $this->is_active && in_array($this->role, ['admin', 'source_admin', 'editor'], true);
+    }
+
+    public function canCertifySources(): bool
+    {
+        return $this->is_active && in_array($this->role, ['admin', 'source_admin'], true);
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->is_active && in_array($this->role, ['admin', 'editor'], true);
+        return $this->is_active && in_array($this->role, ['admin', 'source_admin', 'editor', 'supervisor'], true);
     }
 
     public function projects(): BelongsToMany
@@ -40,7 +52,7 @@ class User extends Authenticatable implements FilamentUser, HasTenants
     public function visibleProjects(): Builder
     {
         $query = Project::query();
-        if (! $this->is_active || ! in_array($this->role, ['admin', 'editor'], true)) {
+        if (! $this->is_active || ! in_array($this->role, ['admin', 'source_admin', 'editor', 'supervisor'], true)) {
             return $query->whereRaw('1 = 0');
         }
 
@@ -67,6 +79,13 @@ class User extends Authenticatable implements FilamentUser, HasTenants
         }
         $role = ProjectRole::query()->join('project_memberships', 'project_role_id', '=', 'project_roles.id')
             ->where('project_id', $project->id)->where('user_id', $this->id)->first();
+
+        if ($this->role === 'source_admin') {
+            return (bool) $role;
+        }
+        if ($this->role === 'supervisor') {
+            return $role && in_array($permission, ['report', 'export'], true);
+        }
 
         return $this->role === 'editor' && $role && (in_array($permission, $role->permissions, true)
             || ($permission === 'review' && in_array('publish', $role->permissions, true)));

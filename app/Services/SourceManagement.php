@@ -74,7 +74,11 @@ class SourceManagement
 
     public function request(Project $project, User $user, string $kind, array $data, ?Source $source = null): SourceRequest
     {
-        $this->authorize($project, $user, $source);
+        if ($kind === 'issue' && $user->allowsProject($project, 'report')) {
+            abort_unless($source && $source->project_id === $project->id, 404);
+        } else {
+            $this->authorize($project, $user, $source);
+        }
         abort_unless(in_array($kind, ['addition', 'correction', 'issue'], true), 422);
         abort_unless($kind === 'addition' ? $source === null : $source !== null, 422);
         $validated = Validator::make($data, [

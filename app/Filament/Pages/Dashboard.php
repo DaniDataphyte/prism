@@ -19,7 +19,7 @@ class Dashboard extends \Filament\Pages\Dashboard
 
     public function getSubheading(): ?string
     {
-        return 'Project workspace · Monitoring from '.Filament::getTenant()->starts_on->format('j F Y');
+        return 'Project workspace · Monitoring from '.Filament::getTenant()->starts_on->copy()->timezone(config('prism.display_timezone'))->format('j F Y');
     }
 
     protected function getHeaderActions(): array

@@ -26,7 +26,7 @@ class ManageRoles extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ManageUsers::canAccess();
+        return auth()->user()?->is_active && auth()->user()->role === 'admin';
     }
 
     private function fields(): array

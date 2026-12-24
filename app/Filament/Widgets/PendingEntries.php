@@ -4,10 +4,12 @@ namespace App\Filament\Widgets;
 
 use App\Filament\Pages\CollectionCoverage;
 use App\Filament\Resources\Entries\EntryResource;
+use App\Filament\Tables\PublicationDay;
 use App\Models\Entry;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\PaginationMode;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 
@@ -21,8 +23,11 @@ class PendingEntries extends TableWidget
 
     public function table(Table $table): Table
     {
-        return $table->query(Entry::with('source')->where('project_id', Filament::getTenant()->id)->where('status', 'pending')->latest('collected_at'))
+        return $table->query(Entry::with('source')->where('project_id', Filament::getTenant()->id)->where('status', 'pending'))
             ->headerActions([Action::make('coverage')->label('Check daily coverage')->url(CollectionCoverage::getUrl())])
+            ->paginationMode(PaginationMode::Default)
+            ->defaultGroup(PublicationDay::group(), 'desc')
+            ->defaultSort('article_published_at', 'desc')
             ->columns([
                 TextColumn::make('title')->label('Headline')->wrap()->limit(110),
                 TextColumn::make('source.name')->label('Outlet'),

@@ -1,5 +1,6 @@
 {
     "schema_version": 1,
+    "reporting": {"unit":"incident","origins":true,"compare":["fatalities","injuries"]},
     "slug": "security-observatory",
     "name": "Nigeria Security Incident Monitor",
     "description": "Monitor reported incidents across Nigeria. Review one incident per record, retain supporting evidence and identify election-related incidents across categories.",

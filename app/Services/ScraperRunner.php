@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\ScraperBusy;
 use App\Exceptions\ScraperException;
+use App\Models\LibrarySource;
 use App\Models\Source;
 use Illuminate\Support\Facades\Cache;
 use Symfony\Component\Process\Process;
@@ -12,6 +13,9 @@ class ScraperRunner
 {
     public function run(Source $source, bool $probe = false): array
     {
+        if ($source->library_source_id && LibrarySource::whereKey($source->library_source_id)->where('suspended', true)->exists()) {
+            throw new \RuntimeException('This library source has been suspended.');
+        }
         $config = $source->configuration + ['limit' => config('prism.max_items_per_run')];
         $config['probe'] = $probe;
         $project = $source->project;

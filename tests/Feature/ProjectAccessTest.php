@@ -8,10 +8,11 @@ use App\Filament\Pages\CollectionCoverage;
 use App\Models\Entry;
 use App\Models\ProjectRole;
 use App\Models\User;
+use App\Notifications\WorkspaceInvitation;
 use App\Services\ProjectRegistry;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -21,6 +22,7 @@ class ProjectAccessTest extends TestCase
 
     public function test_admin_can_assign_and_revoke_different_roles_across_workspaces(): void
     {
+        Notification::fake();
         $registry = app(ProjectRegistry::class);
         $election = $registry->sync(json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true));
         $security = $registry->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true));
@@ -38,18 +40,17 @@ class ProjectAccessTest extends TestCase
         Livewire::test(ManageRoles::class)->callAction('create', data: ['name' => 'Analyst', 'permissions' => ['export']])->assertHasNoActionErrors();
         $reader = ProjectRole::where('name', 'Reader')->firstOrFail();
         $analyst = ProjectRole::where('name', 'Analyst')->firstOrFail();
-        $data = ['name' => 'Workspace member', 'email' => 'member@example.test', 'password' => 'long sample password', 'is_active' => true, 'assignments' => [
+        $data = ['name' => 'Workspace member', 'email' => 'member@example.test', 'is_active' => true, 'assignments' => [
             ['project_id' => $election->id, 'project_role_id' => $reader->id],
             ['project_id' => $security->id, 'project_role_id' => $analyst->id],
         ]];
         Livewire::test(ManageUsers::class)->callAction('create', data: $data)->assertHasNoActionErrors();
         $user = User::whereEmail($data['email'])->firstOrFail();
-        $this->assertTrue(Hash::check($data['password'], $user->password));
+        Notification::assertSentTo($user, WorkspaceInvitation::class);
         $this->assertTrue($user->canAccessTenant($election));
         $this->assertFalse($user->allowsProject($election, 'export'));
         $this->assertTrue($user->allowsProject($security, 'export'));
         $this->assertFalse($user->allowsProject($security, 'collection'));
-        unset($data['password']);
         array_shift($data['assignments']);
         Livewire::test(ManageUsers::class)->callTableAction('edit', $user, data: $data)->assertHasNoActionErrors();
         $this->flushSession();

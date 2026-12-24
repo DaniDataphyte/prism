@@ -2,7 +2,7 @@
 
 **Platform for Review, Information Scraping and Monitoring**
 
-PRISM collects articles into an editorial review queue. Developers ship project definitions as version-controlled JSON files; the importer stores their fields, topics, sources and extraction settings in MySQL. Runtime screens and collection read the database. Editors review entries, classify coverage and publish approved records through CSV or a project-scoped API.
+PRISM collects articles into an editorial review queue. Admins and Super Admins can choose **Create project** in the Projects directory, define entry fields, select certified sources and assign their team. Each workspace starts paused. The builder copies fields from the chosen template and any selected existing projects into MySQL. Developers can release versioned field templates in `config/project_templates.php` and continue to ship complete project definitions as JSON. Runtime screens and collection read the database. Editors review entries, classify coverage and publish approved records through CSV or a project-scoped API.
 
 ## Stack
 

@@ -60,7 +60,7 @@ class SourceResource extends Resource
                 }
                 $last = $record->events()->where('action', 'manual_intake')->first();
 
-                return $last ? 'Last manual submission: '.$last->created_at->format('j M Y') : 'No manual submissions yet';
+                return $last ? 'Last manual submission: '.$last->created_at->copy()->timezone(config('prism.display_timezone'))->format('j M Y') : 'No manual submissions yet';
             })->formatStateUsing(fn (Source $record) => NationManualIntake::available(Filament::getTenant(), $record) && ! $record->is_enabled ? 'Manual intake' : ($record->paused_by_editor ? 'Paused by editor' : ($record->is_enabled ? 'Enabled' : 'Not enabled'))),
             TextColumn::make('last_checked_at')->label('Last checked')->since()->placeholder('Not tested'),
             TextColumn::make('last_error')->label('Needs attention')->formatStateUsing(fn ($state) => $state ? SourceHealth::label($state) : null)->wrap()->placeholder('—'),
@@ -98,7 +98,7 @@ class SourceResource extends Resource
                         app(SourceManagement::class)->request(Filament::getTenant(), auth()->user(), 'correction', $data, $record);
                         Notification::make()->success()->title('Correction sent for developer review')->send();
                     }),
-                Action::make('issue')->authorize(fn () => auth()->user()->can('project-sources'))->label('Report source problem')->icon('heroicon-o-flag')->schema([Textarea::make('notes')->label('Describe the problem')->required()->maxLength(5000)])
+                Action::make('issue')->authorize(fn () => auth()->user()->can('project-sources') || auth()->user()->can('project-report'))->label('Report source problem')->icon('heroicon-o-flag')->schema([Textarea::make('notes')->label('Describe the problem')->required()->maxLength(5000)])
                     ->action(function (Source $record, array $data) {
                         app(SourceManagement::class)->request(Filament::getTenant(), auth()->user(), 'issue', $data, $record);
                         Notification::make()->success()->title('Source problem recorded')->send();

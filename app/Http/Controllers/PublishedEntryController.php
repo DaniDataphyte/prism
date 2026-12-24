@@ -33,7 +33,7 @@ class PublishedEntryController extends Controller
         return response()->json($query
             ->when($validated['review_status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->when($validated['publication_status'] ?? null, fn ($q, $status) => $q->whereNull('published_payload', 'and', $status === 'published'))
-            ->paginate($validated['per_page'] ?? 50)->withQueryString()->through(fn ($entry) => $published->serialize($entry, $all)))->header('Cache-Control', 'private, no-store');
+            ->paginate($validated['per_page'] ?? 50)->withQueryString()->through(fn ($entry) => $published->serialize($entry, $all, $project)))->header('Cache-Control', 'private, no-store');
     }
 
     private function allEntries(Request $request): bool

@@ -1,11 +1,13 @@
 <x-filament-panels::page>
     @php($project = \Filament\Facades\Filament::getTenant())
+    @if(auth()->user()->role !== 'supervisor')
     <x-filament::section heading="Download all entries">
         <div class="space-y-4">
             <p>{{ $project->entries()->count() }} working entries. Filter review_status and publication_status in Excel to see which entries await review and which have a published version.</p>
             <x-filament::button tag="a" :href="route('projects.export', [$project, 'scope' => 'all'])" icon="heroicon-o-arrow-down-tray">Download all entries CSV</x-filament::button>
         </div>
     </x-filament::section>
+    @endif
     <x-filament::section heading="Download approved entries">
         <div class="space-y-4">
             <p>{{ $project->entries()->whereNotNull('published_payload')->count() }} published entries are available. Drafts and internal review notes are excluded.</p>

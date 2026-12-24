@@ -22,7 +22,7 @@
                         <span class="prism-project-card-icon"><img src="{{ $project->getFilamentAvatarUrl() }}" alt="" width="30" height="30"></span>
                         <div class="prism-project-card-title">
                             <h3><a href="{{ \App\Filament\Resources\Projects\ProjectResource::workspaceUrl($project) }}">{{ $project->name }}</a></h3>
-                            <p>Monitoring from {{ $project->starts_on->format('j F Y') }}</p>
+                            <p>Monitoring from {{ $project->starts_on->copy()->timezone(config('prism.display_timezone'))->format('j F Y') }}</p>
                         </div>
                         <span @class(['prism-project-status', 'prism-project-status-active' => $project->is_active])><span aria-hidden="true"></span>{{ $project->is_active ? 'Collecting' : 'Paused' }}</span>
                     </div>
@@ -39,7 +39,7 @@
                 <div class="prism-directory-empty">
                     <x-filament::icon icon="heroicon-o-folder" />
                     <h3>{{ $search !== '' ? 'No matching projects' : 'No monitoring projects yet' }}</h3>
-                    <p>{{ $search !== '' ? 'Try another project name.' : (auth()->user()->role === 'admin' ? 'Projects will appear here once a developer configures them.' : 'Ask a super admin to assign you a project.') }}</p>
+                    <p>{{ $search !== '' ? 'Try another project name.' : (auth()->user()->canCertifySources() ? 'Choose Create project to set up your first workspace.' : 'Ask a super admin to assign you a project.') }}</p>
                     @if($search !== '')<button type="button" wire:click="$set('search', '')">Clear search</button>@endif
                 </div>
             @endforelse

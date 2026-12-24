@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Entry;
+use App\Models\Project;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ class ReviewService
 {
     public function additionalIncident(Entry $source, User $user): Entry
     {
-        abort_unless($source->project->slug === 'security-observatory' && $user->allowsProject($source->project, 'review'), 403);
+        abort_unless(($source->project->reporting['unit'] ?? '') === 'incident' && $user->allowsProject($source->project, 'review'), 403);
 
         return DB::transaction(function () use ($source, $user) {
             $entry = Entry::create($source->only(['project_id', 'source_id', 'collection_run_id', 'source_url', 'content_hash', 'config_version', 'article_published_at', 'collected_at', 'raw_payload']) + [
@@ -26,12 +27,15 @@ class ReviewService
         });
     }
 
-    public function act(Entry $entry, User $user, int $version, string $action, array $payload = [], ?string $notes = null): Entry
+    public function act(Entry $entry, User $user, int $version, string $action, array $payload = [], ?string $notes = null, array $decisions = []): Entry
     {
         abort_unless($user->allowsProject($entry->project, in_array($action, ['approved', 'withdrawn'], true) ? 'publish' : 'review'), 403);
         abort_unless(in_array($action, ['saved', 'approved', 'rejected', 'withdrawn'], true), 422);
 
-        return DB::transaction(function () use ($entry, $user, $version, $action, $payload, $notes) {
+        return DB::transaction(function () use ($entry, $user, $version, $action, $payload, $notes, $decisions) {
+            if ($action === 'approved' && $entry->project->reporting) {
+                Project::lockForUpdate()->findOrFail($entry->project_id);
+            }
             $current = Entry::whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($current->lock_version !== $version) {
                 throw ValidationException::withMessages(['data.working_payload.title' => 'This entry changed in another session. Reload before continuing.']);
@@ -43,7 +47,37 @@ class ReviewService
                 $current->status = 'pending';
             }
             if ($action === 'approved') {
-                $approved = $this->validatePayload($current, $current->working_payload, true);
+                $values = $current->working_payload;
+                $project = clone $current->project;
+                if ($project->reporting) {
+                    if ($current->primary_entry_id && $project->reporting['unit'] !== 'article') {
+                        throw ValidationException::withMessages(['title' => 'Publish the primary record for this group.']);
+                    }
+                    $summary = app(ReportEvidence::class)->summary($current);
+                    $disputed = [];
+                    foreach ($summary['fields'] as $key => $field) {
+                        if ($field['status'] === 'reported' && $project->reporting['unit'] !== 'article') {
+                            $values[$key] = collect($summary['reports'])->pluck('claims.'.$key)->first(fn ($v) => filled($v));
+                        }
+                        if ($field['status'] !== 'disputed' || $project->reporting['unit'] === 'article') {
+                            continue;
+                        }
+                        $decision = $decisions[$key] ?? [];
+                        $source = $decision['source'] ?? null;
+                        $report = collect($summary['reports'])->firstWhere('id', $source);
+                        if (blank($decision['reason'] ?? null) || ($source !== 'disputed' && ! filled($report['claims'][$key] ?? null))) {
+                            throw ValidationException::withMessages([$key => 'Review the conflicting reports and record a decision.']);
+                        }
+                        $summary['fields'][$key] = ['status' => $source === 'disputed' ? 'disputed' : 'resolved', 'report_id' => $report['id'] ?? null, 'reason' => $decision['reason']];
+                        if ($source === 'disputed') {
+                            $disputed[] = $key;
+                        }
+                        $values[$key] = $source === 'disputed' ? null : $report['claims'][$key];
+                    }
+                    $project->field_schema = collect($project->field_schema)->map(fn ($f) => in_array($f['key'], $disputed, true) ? array_replace($f, ['required' => false, 'required_on_draft' => false]) : $f)->all();
+                    $current->published_evidence = $summary;
+                }
+                $approved = app(ProjectFields::class)->validate($project, $values, true);
                 $approved['source_url'] = $current->source_url;
                 $approved['outlet'] = $current->source->name;
                 $current->published_payload = $approved;
@@ -59,16 +93,20 @@ class ReviewService
             if ($action === 'withdrawn') {
                 $current->status = 'pending';
                 $current->published_payload = null;
+                $current->published_evidence = null;
                 $current->published_at = null;
             }
             if ($action === 'saved' || $notes !== null) {
                 $current->review_notes = $notes;
             }
+            if ($current->primary_entry_id && ($current->project->reporting['unit'] ?? 'article') !== 'article' && $action === 'saved') {
+                $current->status = 'supporting';
+            }
             $current->reviewed_by = $user->id;
             $current->reviewed_at = now();
             $current->lock_version++;
             $current->save();
-            $current->events()->create(['user_id' => $user->id, 'action' => $action, 'snapshot' => ['working' => $current->working_payload, 'published' => $current->published_payload], 'notes' => $notes]);
+            $current->events()->create(['user_id' => $user->id, 'action' => $action, 'snapshot' => ['working' => $current->working_payload, 'published' => $current->published_payload, 'evidence' => $current->published_evidence], 'notes' => $notes]);
 
             return $current;
         });

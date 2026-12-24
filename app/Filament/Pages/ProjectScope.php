@@ -21,6 +21,15 @@ class ProjectScope extends Page
         return [EditProjectSchedule::make()];
     }
 
+    protected function getViewData(): array
+    {
+        $project = Filament::getTenant();
+        $snapshot = \Illuminate\Support\Facades\DB::table('project_definitions')->where('project_id', $project->id)
+            ->where('version', $project->config_version)->value('definition');
+
+        return ['entryUnit' => json_decode($snapshot ?? '{}', true)['entry_unit'] ?? null];
+    }
+
     public function getSubheading(): ?string
     {
         return Filament::getTenant()->name;

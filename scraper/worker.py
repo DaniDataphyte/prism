@@ -2,6 +2,9 @@
 All configuration is received on stdin from MySQL. Results stay unapproved.
 """
 import email.utils
+import hashlib
+import importlib.util
+from pathlib import Path
 import ipaddress
 import json
 import re
@@ -382,7 +385,19 @@ class Collector:
 if __name__ == '__main__':
     try:
         config = json.load(sys.stdin)
-        print(json.dumps(Collector(config).collect(), ensure_ascii=False))
+        collector = Collector(config)
+        if config.get('script'):
+            name = config['script']
+            if not re.fullmatch(r'[a-z][a-z0-9_]{1,80}', name):
+                raise ValueError('Invalid source script name')
+            path = Path(__file__).parent / 'sources' / (name + '.py')
+            if hashlib.sha256(path.read_bytes()).hexdigest() != config.get('script_hash'):
+                raise ValueError('Source script has changed since testing')
+            spec = importlib.util.spec_from_file_location('source_' + name, path)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            collector = module.build_collector(Collector, config)
+        print(json.dumps(collector.collect(), ensure_ascii=False))
     except Exception as error:
         print(json.dumps({'error': str(error)[:2000], 'attempts': getattr(error, 'attempts', [])}))
         sys.exit(1)

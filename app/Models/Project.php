@@ -14,7 +14,7 @@ class Project extends Model implements HasAvatar, HasCurrentTenantLabel
 
     protected function casts(): array
     {
-        return ['collection_starts_at' => 'datetime', 'next_collection_at' => 'datetime', 'coverage_ends_at' => 'datetime', 'collection_deadline' => 'datetime', 'topics' => 'array', 'fields' => 'array', 'field_schema' => 'array', 'starts_on' => 'datetime', 'is_active' => 'boolean'];
+        return ['reporting' => 'array', 'collection_starts_at' => 'datetime', 'next_collection_at' => 'datetime', 'coverage_ends_at' => 'datetime', 'collection_deadline' => 'datetime', 'topics' => 'array', 'fields' => 'array', 'field_schema' => 'array', 'starts_on' => 'datetime', 'is_active' => 'boolean'];
     }
 
     public function getRefreshMinutesAttribute($value): int

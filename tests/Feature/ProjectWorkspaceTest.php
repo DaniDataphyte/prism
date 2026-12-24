@@ -10,6 +10,7 @@ use App\Filament\Resources\Entries\Pages\ListEntries;
 use App\Filament\Resources\Projects\Pages\ListProjects;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Resources\Sources\Pages\ListSources;
+use App\Filament\Widgets\PendingEntries;
 use App\Models\ApiCredential;
 use App\Models\CollectionRun;
 use App\Models\Entry;
@@ -91,6 +92,32 @@ class ProjectWorkspaceTest extends TestCase
         $this->assertSame('failed', $other->fresh()->status);
     }
 
+    public function test_review_queue_can_jump_to_its_last_numbered_page(): void
+    {
+        $this->open($this->first);
+        for ($i = 1; $i <= 10; $i++) {
+            $entry = $this->firstEntry->replicate();
+            $entry->forceFill(['url_hash' => hash('sha256', "pagination-$i"), 'article_published_at' => $this->firstEntry->article_published_at->copy()->addMinutes($i)])->save();
+        }
+        $widget = Livewire::test(\App\Filament\Widgets\PendingEntries::class);
+        $pages = $widget->instance()->getTableRecords();
+        $this->assertSame(3, $pages->lastPage());
+        $widget->call('gotoPage', 3, $pages->getPageName())->assertCanSeeTableRecords([$this->firstEntry]);
+        $this->assertSame(3, $widget->instance()->getTableRecords()->currentPage());
+    }
+
+    public function test_review_tables_group_backfills_by_lagos_publication_day(): void
+    {
+        $this->open($this->first);
+        $this->firstEntry->update(['article_published_at' => '2026-09-01 22:59:59', 'collected_at' => now()]);
+        $later = $this->firstEntry->replicate();
+        $later->forceFill(['url_hash' => hash('sha256', 'later'), 'title' => 'Next day story', 'article_published_at' => '2026-09-01 23:00:00', 'collected_at' => now()->subDay()])->save();
+        foreach ([PendingEntries::class, ListEntries::class] as $component) {
+            Livewire::test($component)->assertSeeInOrder(['2 September 2026', 'Next day story', '1 September 2026', $this->firstEntry->title])
+                ->assertDontSee($this->secondEntry->title);
+        }
+    }
+
     public function test_nation_manual_intake_opens_one_pending_article_and_validates_its_source_and_date(): void
     {
         $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true, flags: JSON_THROW_ON_ERROR));
@@ -134,7 +161,7 @@ class ProjectWorkspaceTest extends TestCase
         $this->open($this->first);
         Livewire::test(ProjectScope::class)->assertSee('Edit dates & timing')
             ->callAction('schedule', data: ['window_type' => 'ongoing', 'starts_on' => '2026-08-01 14:30:00', 'refresh_minutes' => 90])
-            ->assertHasNoActionErrors()->assertSee('1 August 2026')->assertSee('90 minutes');
+            ->assertHasNoActionErrors()->assertSee('1 Aug 2026')->assertSee('90 minutes');
         $definition = json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true);
         $definition['description'] .= ' Updated.';
         $project = app(ProjectRegistry::class)->sync($definition);
