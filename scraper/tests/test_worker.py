@@ -22,9 +22,10 @@ class WorkerTests(unittest.TestCase):
 
     def test_archive_batch_resumes_from_saved_links(self):
         listing = 'https://example.com/archive'
-        config = dict(self.config(), archive_urls=[listing], archive_task={'page': 0})
+        config = dict(self.config(), archive_urls=[listing], link_selector='.live a', archive_link_selector='.tdb-category-loop-posts h3.entry-title a[href]', archive_task={'page': 0})
         collector = Collector(config)
-        links = ''.join(f'<h2><a href="/article/{i}">News</a></h2>' for i in range(6)).encode()
+        headlines = ''.join(f'<h3 class="entry-title"><a href="/article/{i}">News</a></h3>' for i in range(6))
+        links = f'<div class="live"><a href="/current">Current news</a></div><div class="tdb-category-loop-posts">{headlines}</div>'.encode()
         article = b'<h1>Election</h1><time datetime="2026-09-01"></time><article><p>Election news</p></article>'
         with patch.object(collector, 'permitted', return_value=True), patch.object(collector, 'check_url'), patch.object(collector, 'fetch', side_effect=[links] + [article] * 5):
             first = collector.collect()

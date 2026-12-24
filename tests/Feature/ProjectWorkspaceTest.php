@@ -99,7 +99,7 @@ class ProjectWorkspaceTest extends TestCase
             $entry = $this->firstEntry->replicate();
             $entry->forceFill(['url_hash' => hash('sha256', "pagination-$i"), 'article_published_at' => $this->firstEntry->article_published_at->copy()->addMinutes($i)])->save();
         }
-        $widget = Livewire::test(\App\Filament\Widgets\PendingEntries::class);
+        $widget = Livewire::test(PendingEntries::class);
         $pages = $widget->instance()->getTableRecords();
         $this->assertSame(3, $pages->lastPage());
         $widget->call('gotoPage', 3, $pages->getPageName())->assertCanSeeTableRecords([$this->firstEntry]);

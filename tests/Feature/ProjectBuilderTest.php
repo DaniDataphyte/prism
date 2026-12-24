@@ -110,6 +110,6 @@ class ProjectBuilderTest extends TestCase
         Filament::setCurrentPanel('admin');
         Livewire::test(ListProjects::class)->assertActionHidden('createProject');
         $this->expectException(HttpException::class);
-        app(ProjectBuilder::class)->create($user,$this->settings());
+        app(ProjectBuilder::class)->create($user, $this->settings());
     }
 }

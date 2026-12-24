@@ -5,6 +5,7 @@ namespace App\Providers\Filament;
 use App\Filament\Access\ManageRoles;
 use App\Filament\Access\ManageUsers;
 use App\Filament\Access\SetPassword;
+use App\Filament\Access\SourceLibraryPage;
 use App\Filament\Resources\Projects\ProjectResource;
 use Filament\Actions\Action;
 use Filament\Http\Middleware\Authenticate;
@@ -34,7 +35,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop(false)
             ->maxContentWidth('6xl')
             ->resources([ProjectResource::class])
-            ->pages([ManageUsers::class, ManageRoles::class, \App\Filament\Access\SourceLibraryPage::class])
+            ->pages([ManageUsers::class, ManageRoles::class, SourceLibraryPage::class])
             ->homeUrl(fn () => ProjectResource::getUrl(panel: 'admin'));
     }
 

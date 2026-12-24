@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Pages;
 
+use App\Filament\Actions\CreateProject;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Entry;
 use App\Services\CollectionSettings;
@@ -40,7 +41,7 @@ class ListProjects extends Page
     protected function getHeaderActions(): array
     {
         return [
-            \App\Filament\Actions\CreateProject::action(),
+            CreateProject::action(),
             Action::make('collectionSettings')->label('Collection settings')
                 ->visible(fn () => auth()->user()?->role === 'admin')
                 ->fillForm(fn () => ['refresh_minutes' => CollectionSettings::interval()])

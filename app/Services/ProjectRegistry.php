@@ -45,7 +45,7 @@ class ProjectRegistry
                     'adapter' => $source['adapter'] ?? 'rss', 'url' => $source['url'], 'feed_url' => $source['feed_url'] ?? null,
                     'allowed_hosts' => array_values(array_unique(array_map(fn ($url) => parse_url($url, PHP_URL_HOST), $addresses))),
                     'keywords' => $definition['keywords'], 'starts_on' => $definition['starts_on'],
-                ] + collect($source)->only(['body_selectors', 'field_selectors', 'fallbacks', 'archive_urls', 'archive_days', 'listing_urls', 'link_selector', 'article_url_pattern', 'min_feed_body_chars', 'asset_hosts'])->all();
+                ] + collect($source)->only(['body_selectors', 'field_selectors', 'fallbacks', 'archive_urls', 'archive_days', 'archive_link_selector', 'listing_urls', 'link_selector', 'article_url_pattern', 'min_feed_body_chars', 'asset_hosts'])->all();
                 $existing = $project->sources()->where('slug', $source['slug'])->first();
                 $library = LibrarySource::firstOrCreate(['slug' => $source['slug']], [
                     'name' => $source['name'], 'source_type_id' => SourceType::firstOrCreate(['name' => 'News outlet'])->id,

@@ -18,3 +18,18 @@ Before promotion, exercise both project definitions, article ingestion and edito
 | Product coordination | The local database backup stays under ignored docs/database. Local credentials, database contents, one-off scripts and agent instructions are excluded. |
 
 **Rollout status.** The scheduler and coverage changes were verified locally. The production worker previously installed and the election agent’s source repairs are separate from rollout of this release. Deployment requires both forward migrations (000006 and 000007), updated application code and assets, and a worker restart. Preserve the existing project activation and reviewed source settings. Verify both workspaces, the minute scheduler and one real worker turn after rollout.
+
+## 24 December 2026 retrospective reconciliation
+
+Release reviewed the already-pushed baseline `20c386d` with both project owners. Both signed off on the working-tree corrections below.
+
+| Project | Owner finding and verification |
+| --- | --- |
+| Election Issues | Certifying a current RSS profile could discard ICIR’s historical listing selector. Archive discovery now uses the project’s archive selector and supports existing manifests that specify a shared selector. The election owner verified six links on ICIR’s 19 August listing, five processed and one checkpointed. The project retains article-level reporting, 24 outlets and 14 issue topics. |
+| Security Observatory | Casualty ranges could prefill their upper endpoint as an exact toll. Numeric, word/digit and Unicode-dash ranges now retain the quote and leave the exact count blank. The owner verified deaths and injuries, including an exact-count control. New split drafts retain the source report and require separate incident details. The recheck skips reviewed or published records and flags older split drafts for human review. The owner’s development preview found zero pending corrections. |
+
+**Release checks.** The MySQL application suite passed on `prism_testing` (66 tests, 550 assertions), including both definitions, ingestion, editorial overrides, approval snapshots, CSV, API scope, evidence review, source certification and the legacy draft recheck. All 16 Python scraper tests passed. Pint passed after correcting nine files. The Vite build reproduced the tracked assets and warned about local Node 22.11.0. No production deployment or data changes were performed during reconciliation.
+
+**Pending rollout.** Use the PHP 8.4 CLI for the existing forward migration, project sync, cache rebuild and worker restart. Verify both workspaces and the production worker. If ICIR was already certified with the old code, inspect its stored archive configuration and restore the archive selector to `.tdb-category-loop-posts h3.entry-title a[href]` before historical collection. Sync skips an unchanged manifest. Election archive coverage is partial: ICIR has 13 dated listings for 19–31 August; News Central TV and The Whistler have one each for 19 August. Observatory archive completeness from 1 February, SaharaReporters access and destination ingestion remain unverified.
+
+Preview legacy Observatory corrections with `php8.4 artisan prism:prepare-incident-drafts --recheck-casualties --dry-run`. Review the listed entry IDs before running the same command without `--dry-run`. Existing split entries listed by the command require individual editorial review.

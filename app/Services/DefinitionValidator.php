@@ -42,6 +42,7 @@ class DefinitionValidator
             'sources.*.archive_urls.*' => 'required|url:https|max:2048',
             'sources.*.listing_urls' => 'sometimes|array|max:3',
             'sources.*.listing_urls.*' => 'required|url:https|max:2048',
+            'sources.*.archive_link_selector' => 'sometimes|string|max:500',
             'sources.*.link_selector' => 'sometimes|string|max:500',
             'sources.*.article_url_pattern' => 'sometimes|string|max:500',
             'sources.*.min_feed_body_chars' => 'sometimes|integer|min:100|max:10000',

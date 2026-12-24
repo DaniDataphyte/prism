@@ -26,6 +26,9 @@ class IncidentAssessment
 
     public function apply(Entry $entry): void
     {
+        if (isset($entry->incident_assessment['split_from'])) {
+            return;
+        }
         $raw = $entry->raw_payload;
         $headline = trim($raw['title'] ?? '');
         $text = trim(($raw['body'] ?? '') ?: ($raw['summary'] ?? ''));
@@ -129,8 +132,11 @@ class IncidentAssessment
                     }
                     $evidence[] = $line;
                     $qualified = $qualified || preg_match('/\b(?:at least|over|more than|about|feared|reportedly|estimated|unconfirmed|up to|nearly|suspected)\b/i', $line);
-                    if (preg_match('/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:people|persons|residents|passengers|officers)\s+)?(?:(?:were|was|confirmed)\s+)?(?:'.$terms.')\b/i', $line, $m)) {
-                        $counts[] = is_numeric($m[1]) ? (int) $m[1] : array_search(strtolower($m[1]), explode(' ', 'zero one two three four five six seven eight nine ten'), true);
+                    if (preg_match('/\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:(?:people|persons|residents|passengers|officers)\s+)?(?:(?:were|was|confirmed)\s+)?(?:'.$terms.')\b/i', $line, $m, PREG_OFFSET_CAPTURE)) {
+                        [$count, $offset] = $m[1];
+                        $prefix = substr($line, 0, $offset);
+                        $qualified = $qualified || preg_match('/(?:\bbetween\s+[\w-]+\s+and|\b[\w-]+\s+(?:to|through|or)|[\d\p{L}]\s*[-–—])\s*$/iu', rtrim($prefix));
+                        $counts[] = is_numeric($count) ? (int) $count : array_search(strtolower($count), explode(' ', 'zero one two three four five six seven eight nine ten'), true);
                     }
                 }
                 if ($evidence) {

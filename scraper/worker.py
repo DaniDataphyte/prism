@@ -339,7 +339,8 @@ class Collector:
                 raise ValueError('Archive page is disallowed by robots.txt')
             page = BeautifulSoup(self.fetch(listing), 'html5lib')
             urls = []
-            for link in page.select(self.config.get('link_selector', 'h1 a[href], h2 a[href], h3 a[href]')):
+            selector = self.config.get('archive_link_selector') or self.config.get('link_selector') or 'h1 a[href], h2 a[href], h3 a[href]'
+            for link in page.select(selector):
                 url = canonical_url(urljoin(listing, link.get('href', '')))
                 if urlsplit(url).hostname in self.allowed_hosts and re.search(self.config.get('article_url_pattern') or '.', url):
                     urls.append(url)

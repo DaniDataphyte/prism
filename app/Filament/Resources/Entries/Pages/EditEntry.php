@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Entries\Pages;
 
+use App\Filament\Actions\ReviewEvidence;
 use App\Filament\Resources\Entries\EntryResource;
 use App\Filament\Widgets\ReviewHistory;
 use App\Models\Entry;
@@ -25,9 +26,9 @@ class EditEntry extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            \App\Filament\Actions\ReviewEvidence::edit($this->record),
+            ReviewEvidence::edit($this->record),
             Action::make('source')->label('Open original')->link()->color('gray')->icon('heroicon-o-arrow-top-right-on-square')->url(fn () => $this->record->source_url)->openUrlInNewTab(),
-            Action::make('approve')->authorize(fn () => auth()->user()->can('project-publish'))->visible(fn () => ! $this->record->primary_entry_id || ($this->record->project->reporting['unit'] ?? 'article') === 'article')->label('Approve & publish')->icon('heroicon-o-check')->extraAttributes(['class' => 'prism-review-approve'])->color('success')->requiresConfirmation()->modalDescription('Publish the saved editorial entry to CSV and API consumers.')->schema(fn () => \App\Filament\Actions\ReviewEvidence::publication($this->record))->action(function (array $data) {
+            Action::make('approve')->authorize(fn () => auth()->user()->can('project-publish'))->visible(fn () => ! $this->record->primary_entry_id || ($this->record->project->reporting['unit'] ?? 'article') === 'article')->label('Approve & publish')->icon('heroicon-o-check')->extraAttributes(['class' => 'prism-review-approve'])->color('success')->requiresConfirmation()->modalDescription('Publish the saved editorial entry to CSV and API consumers.')->schema(fn () => ReviewEvidence::publication($this->record))->action(function (array $data) {
                 $this->save(shouldRedirect: false, shouldSendSavedNotification: false);
                 $this->record = $this->withFormErrors(fn () => app(ReviewService::class)->act($this->record, auth()->user(), $this->record->lock_version, 'approved', decisions: $data['decisions'] ?? []));
                 $this->fillForm();

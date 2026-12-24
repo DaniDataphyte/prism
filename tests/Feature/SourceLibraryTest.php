@@ -49,6 +49,17 @@ class SourceLibraryTest extends TestCase
         $service->certify($item, $admin, $item->test_result['hash']);
     }
 
+    public function test_certified_profile_preserves_icir_archive_selector(): void
+    {
+        $manifest = json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true);
+        $source = collect($manifest['sources'])->firstWhere('slug', 'icir');
+        $profile = ['url' => $source['url'], 'adapter' => 'rss', 'link_selector' => '.live a'];
+        $config = app(SourceLibrary::class)->configuration($profile, $source);
+        $this->assertSame($source['link_selector'], $config['archive_link_selector']);
+        $this->assertSame('.live a', $config['link_selector']);
+        $this->assertSame($source['archive_urls'], $config['archive_urls']);
+    }
+
     public function test_supervisor_and_delegated_admin_have_distinct_permissions(): void
     {
         Notification::fake();

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Actions\EditProjectSchedule;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
+use Illuminate\Support\Facades\DB;
 
 class ProjectScope extends Page
 {
@@ -24,7 +25,7 @@ class ProjectScope extends Page
     protected function getViewData(): array
     {
         $project = Filament::getTenant();
-        $snapshot = \Illuminate\Support\Facades\DB::table('project_definitions')->where('project_id', $project->id)
+        $snapshot = DB::table('project_definitions')->where('project_id', $project->id)
             ->where('version', $project->config_version)->value('definition');
 
         return ['entryUnit' => json_decode($snapshot ?? '{}', true)['entry_unit'] ?? null];

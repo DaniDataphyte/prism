@@ -13,7 +13,7 @@ class Entry extends Model
 
     protected function casts(): array
     {
-        return ['report_evidence'=>'array','published_evidence'=>'array','incident_assessment' => 'array', 'raw_payload' => 'array', 'working_payload' => 'array', 'published_payload' => 'array', 'article_published_at' => 'datetime', 'collected_at' => 'datetime', 'reviewed_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['report_evidence' => 'array', 'published_evidence' => 'array', 'incident_assessment' => 'array', 'raw_payload' => 'array', 'working_payload' => 'array', 'published_payload' => 'array', 'article_published_at' => 'datetime', 'collected_at' => 'datetime', 'reviewed_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     protected static function booted(): void

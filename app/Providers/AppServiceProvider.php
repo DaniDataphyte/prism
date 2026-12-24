@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\ProjectRole;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +27,6 @@ class AppServiceProvider extends ServiceProvider
         foreach (array_keys(ProjectRole::PERMISSIONS) as $permission) {
             Gate::define('project-'.$permission, fn (User $user) => $user->allowsProject(Filament::getTenant(), $permission));
         }
-        \Filament\Support\Facades\FilamentTimezone::set(config('prism.display_timezone'));
+        FilamentTimezone::set(config('prism.display_timezone'));
     }
 }

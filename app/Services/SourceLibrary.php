@@ -18,6 +18,10 @@ class SourceLibrary
     public function configuration(array $profile, array $projectConfig): array
     {
         $config = $profile + Arr::except($projectConfig, self::KEYS);
+        // Older manifests use one selector for live and archived listings.
+        if (! empty($projectConfig['archive_urls']) || ! empty($projectConfig['archive_days'])) {
+            $config['archive_link_selector'] ??= $projectConfig['link_selector'] ?? 'h1 a[href], h2 a[href], h3 a[href]';
+        }
         $urls = array_filter([$profile['url'], $profile['feed_url'] ?? null, ...($profile['listing_urls'] ?? []), ...($config['archive_urls'] ?? []), ...array_merge([], ...array_column($config['archive_days'] ?? [], 'pages'))]);
         $config['allowed_hosts'] = array_values(array_unique(array_map(fn ($url) => parse_url($url, PHP_URL_HOST), $urls)));
 

@@ -22,6 +22,29 @@ class IncidentAssessmentTest extends TestCase
         $this->assertStringContainsString('December 15', $entry->incident_assessment['evidence']['date']);
     }
 
+    public function test_ranges_are_evidence_only(): void
+    {
+        $body = 'In Kaduna 10 to 15 people were killed. Between three and five residents were injured.';
+        $entry = new Entry(['raw_payload' => ['title' => 'Gunmen attack village in Kaduna', 'body' => $body], 'working_payload' => []]);
+        (new IncidentAssessment)->apply($entry);
+        $this->assertArrayNotHasKey('fatalities', $entry->working_payload);
+        $this->assertArrayNotHasKey('injuries', $entry->working_payload);
+        $this->assertStringContainsString('10 to 15', $entry->working_payload['casualty_evidence']);
+        $this->assertStringContainsString('three and five', $entry->working_payload['casualty_evidence']);
+    }
+
+    public function test_unicode_and_mixed_ranges_keep_both_counts_unknown(): void
+    {
+        foreach (['10–15', '10—15', 'Eleven to 15'] as $range) {
+            $body = "$range people were killed. $range residents were wounded.";
+            $entry = new Entry(['raw_payload' => ['title' => 'Gunmen attack village in Kaduna', 'body' => $body], 'working_payload' => []]);
+            (new IncidentAssessment)->apply($entry);
+            $this->assertArrayNotHasKey('fatalities', $entry->working_payload);
+            $this->assertArrayNotHasKey('injuries', $entry->working_payload);
+            $this->assertStringContainsString($range, $entry->working_payload['casualty_evidence']);
+        }
+    }
+
     public function test_roundup_keeps_the_reporting_period_and_preserves_editorial_values(): void
     {
         $opening = 'The Katsina State Police Command arrested suspects across the state in November 2026.';

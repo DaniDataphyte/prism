@@ -19,7 +19,8 @@ class ReviewService
             $entry = Entry::create($source->only(['project_id', 'source_id', 'collection_run_id', 'source_url', 'content_hash', 'config_version', 'article_published_at', 'collected_at', 'raw_payload']) + [
                 'title' => $source->raw_payload['title'],
                 'url_hash' => hash('sha256', (string) Str::uuid()),
-                'working_payload' => $source->raw_payload,
+                'working_payload' => collect($source->raw_payload)->only(['title', 'summary', 'body', 'author', 'published_at', 'source_url'])->all(),
+                'incident_assessment' => ['split_from' => $source->id, 'scope' => 'Additional incident', 'reason' => 'Enter the details for this incident from the shared report', 'excerpt' => '', 'suggestions' => [], 'evidence' => []],
             ]);
             $entry->events()->create(['action' => 'incident_split', 'user_id' => $user->id, 'snapshot' => ['from_entry_id' => $source->id]]);
 
