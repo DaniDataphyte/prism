@@ -102,7 +102,15 @@ class SourceLibraryPage extends Page implements HasTable
 
         return $table->query(LibrarySource::query()->with('type', 'tags'))->defaultSort('name')->columns([
             TextColumn::make('name')->searchable(), TextColumn::make('type.name')->label('Type'), TextColumn::make('tags.name')->badge(),
-            TextColumn::make('status')->label('Draft review')->badge(), TextColumn::make('certified_at')->label('Certified')->dateTime()->placeholder('Awaiting certification'), TextColumn::make('feedback')->wrap(), TextColumn::make('suspended')->formatStateUsing(fn ($state) => $state ? 'Suspended' : '—'), TextColumn::make('test_result.passed')->label('Latest test')->formatStateUsing(fn ($state) => $state ? 'Passed' : 'Failed')->placeholder('Untested'),
+            TextColumn::make('status')->label('Draft review')->badge(), TextColumn::make('certified_at')->label('Certified')->dateTime()->placeholder('Awaiting certification'),
+            TextColumn::make('feedback')->formatStateUsing(fn () => 'View feedback')->placeholder('—')
+                ->color('primary')->disabledClick(fn (LibrarySource $record) => blank($record->feedback))
+                ->action(Action::make('viewFeedback')
+                    ->visible(fn (LibrarySource $record) => filled($record->feedback))
+                    ->modalHeading(fn (LibrarySource $record) => 'Feedback for '.$record->name)
+                    ->modalDescription(fn (LibrarySource $record) => $record->feedback)
+                    ->modalWidth('2xl')->modalSubmitAction(false)->modalCancelActionLabel('Close')),
+            TextColumn::make('suspended')->formatStateUsing(fn ($state) => $state ? 'Suspended' : '—'), TextColumn::make('test_result.passed')->label('Latest test')->formatStateUsing(fn ($state) => $state ? 'Passed' : 'Failed')->placeholder('Untested'),
         ])->filters([SelectFilter::make('type')->relationship('type', 'name'), SelectFilter::make('tags')->multiple()->relationship('tags', 'name')])->recordActions([
             ActionGroup::make([Action::make('classify')->schema($this->taxonomy())->fillForm(fn (LibrarySource $record) => ['source_type_id' => $record->source_type_id, 'tags' => $record->tags->modelKeys()])->action(function (LibrarySource $record, array $data) {
                 abort_unless(static::canAccess(), 403);

@@ -24,6 +24,18 @@ class SourceLibraryTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_feedback_opens_in_a_source_specific_dialog(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        Filament::setCurrentPanel('admin');
+        $type = SourceType::firstOrFail();
+        $source = LibrarySource::create(['name' => 'Sample outlet', 'slug' => 'sample-review', 'draft' => [], 'source_type_id' => $type->id, 'feedback' => 'Check the extraction before retesting.']);
+        $empty = LibrarySource::create(['name' => 'Other outlet', 'slug' => 'sample-empty', 'draft' => [], 'source_type_id' => $type->id]);
+        $page = Livewire::test(SourceLibraryPage::class)->assertSee('View feedback')->assertDontSee($source->feedback);
+        $this->assertTrue($page->instance()->getTable()->getColumn('feedback')->record($empty)->isClickDisabled());
+        $page->mountTableAction('viewFeedback', $source->getKey())->assertMountedActionModalSee(['Feedback for Sample outlet', $source->feedback]);
+    }
+
     public function test_revision_requires_a_matching_test_and_assignment_preserves_project_scope(): void
     {
         $definition = json_decode(file_get_contents(base_path('projects/security-observatory.json')), true);
