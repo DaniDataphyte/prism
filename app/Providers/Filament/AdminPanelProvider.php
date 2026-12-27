@@ -8,6 +8,7 @@ use App\Filament\Access\SetPassword;
 use App\Filament\Access\SourceLibraryPage;
 use App\Filament\Resources\Projects\ProjectResource;
 use Filament\Actions\Action;
+use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -43,6 +44,7 @@ class AdminPanelProvider extends PanelProvider
     {
         return $panel
             ->brandName('PRISM')
+            ->font('Nunito Sans Variable', url: asset('fonts/nunito-sans/font.css'), provider: LocalFontProvider::class)
             ->brandLogo(fn () => view('filament.partials.logo'))
             ->favicon(asset('favicon.svg'))
             ->maxContentWidth('full')
