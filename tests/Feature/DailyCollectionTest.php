@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Tables\ScrapingDay;
 use App\Jobs\CollectSource;
 use App\Services\CollectionDispatcher;
 use App\Services\EntryIngestor;
@@ -15,6 +16,25 @@ use Tests\TestCase;
 class DailyCollectionTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_review_groups_follow_target_days_and_use_lagos_publication_days_for_older_entries(): void
+    {
+        $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/election-issues-2027.json')), true));
+        $source = $project->sources()->firstOrFail();
+        $run = $project->runs()->create(['source_id' => $source->id, 'config_version' => $project->config_version, 'target_day' => '2026-02-01']);
+        $ids = [];
+        foreach ([[$run->id, '2026-02-04 08:00:00', '2026-02-05'], [null, '2026-02-01 23:30:00', '2026-02-02']] as [$runId, $published, $collected]) {
+            $ids[] = $project->entries()->create([
+                'source_id' => $source->id, 'collection_run_id' => $runId, 'config_version' => $project->config_version,
+                'source_url' => $source->url, 'url_hash' => hash('sha256', $published), 'content_hash' => hash('sha256', $published),
+                'title' => 'Sample', 'raw_payload' => [], 'working_payload' => [], 'article_published_at' => $published, 'collected_at' => $collected,
+            ])->id;
+        }
+
+        $rows = ScrapingDay::group()->orderQuery($project->entries()->whereKey($ids)->getQuery(), 'desc')->get();
+        $this->assertSame(array_reverse($ids), $rows->modelKeys());
+        $this->assertSame(['2026-02-02', '2026-02-01'], $rows->pluck('scraping_day')->all());
+    }
 
     public function test_history_finishes_a_day_across_sources_before_advancing_and_preserves_gaps(): void
     {

@@ -3,7 +3,7 @@
 namespace App\Filament\Resources\Entries;
 
 use App\Filament\Schemas\ProjectFieldForm;
-use App\Filament\Tables\PublicationDay;
+use App\Filament\Tables\ScrapingDay;
 use App\Models\Entry;
 use App\Services\DailyCollection;
 use Filament\Actions\EditAction;
@@ -88,7 +88,7 @@ class EntryResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->recordUrl(fn (Entry $record) => static::entryUrl($record))->defaultGroup(PublicationDay::group(), 'desc')->defaultSort('article_published_at', 'desc')->columns([
+        return $table->recordUrl(fn (Entry $record) => static::entryUrl($record))->defaultGroup(ScrapingDay::group(), 'desc')->defaultSort('article_published_at', 'desc')->columns([
             TextColumn::make('title')->description(fn (Entry $record) => $record->incident_assessment['scope'] ?? null)->label('Headline')->searchable()->wrap()->limit(100),
             TextColumn::make('source.name')->label('Outlet')->searchable(),
             TextColumn::make('status')->badge()->color(fn ($state) => match ($state) {
@@ -96,7 +96,7 @@ class EntryResource extends Resource
             }),
             TextColumn::make('published_at')->label('Live version')->dateTime('d M Y')->placeholder('Not published'),
             TextColumn::make('article_published_at')->label('Article date')->date('d M Y', DailyCollection::ZONE)->sortable(),
-            TextColumn::make('collected_at')->since()->sortable(),
+            TextColumn::make('collected_at')->since(),
         ])->filters([
             SelectFilter::make('source_id')->label('Outlet')->relationship('source', 'name', modifyQueryUsing: fn (Builder $query) => $query->where('project_id', Filament::getTenant()->id)),
             SelectFilter::make('status')->options(['pending' => 'Awaiting review', 'approved' => 'Approved', 'rejected' => 'Rejected']),
