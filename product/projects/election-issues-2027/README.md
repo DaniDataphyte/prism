@@ -6,7 +6,7 @@ The [developer manifest](../../../projects/election-issues-2027.json) defines th
 
 ## Development handoff, 17 December 2026
 
-The pilot tested 11 outlets including the News Agency of Nigeria. Ten passed article sampling. The Nation returned a browser challenge. At handoff, collection was paused and 11 entries awaited review. The samples establish recent collection only. Historical coverage back to August is still open.
+The pilot tested 11 outlets including the News Agency of Nigeria. Ten passed article sampling. The Nation returned a browser challenge. At handoff, collection was paused and 11 entries awaited review. The samples establish recent collection only. The subsequent [archive pilot](archive-pilot.md) records August listing checks and outstanding gaps for all 24 outlets.
 
 The project chat owns pilot review, relevance tuning, source coverage and archive planning. Bring reusable requests such as editorial field suggestions to the [platform register](../../platform-features.md).
 
