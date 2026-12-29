@@ -38,6 +38,7 @@ class PlatformAi extends Page
     public function getSubheading(): string
     {
         $active = PlatformAiSetting::active();
+
         return $active ? 'Active connection · '.PlatformAiSetting::PROVIDERS[$active['provider']].' · '.$active['model'] : 'AI is currently off across the platform.';
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Projects\Pages;
 
+use App\Filament\Access\PlatformAi;
 use App\Filament\Actions\CreateProject;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Entry;
@@ -46,8 +47,8 @@ class ListProjects extends Page
         return [
             CreateProject::action(),
             Action::make('platformAi')->label('Platform AI settings')
-                ->visible(fn () => \App\Filament\Access\PlatformAi::canAccess())
-                ->url(fn () => \App\Filament\Access\PlatformAi::getUrl(panel: 'admin')),
+                ->visible(fn () => PlatformAi::canAccess())
+                ->url(fn () => PlatformAi::getUrl(panel: 'admin')),
             Action::make('collectionSettings')->label('Collection settings')
                 ->visible(fn () => auth()->user()?->role === 'admin')
                 ->fillForm(fn () => ['refresh_minutes' => CollectionSettings::interval()])

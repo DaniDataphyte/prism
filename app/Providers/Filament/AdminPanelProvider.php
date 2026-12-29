@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Access\ManageRoles;
 use App\Filament\Access\ManageUsers;
+use App\Filament\Access\PlatformAi;
 use App\Filament\Access\SetPassword;
 use App\Filament\Access\SourceLibraryPage;
 use App\Filament\Resources\Projects\ProjectResource;
@@ -36,7 +37,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop(false)
             ->maxContentWidth('6xl')
             ->resources([ProjectResource::class])
-            ->pages([ManageUsers::class, ManageRoles::class, SourceLibraryPage::class, \App\Filament\Access\PlatformAi::class])
+            ->pages([ManageUsers::class, ManageRoles::class, SourceLibraryPage::class, PlatformAi::class])
             ->homeUrl(fn () => ProjectResource::getUrl(panel: 'admin'));
     }
 

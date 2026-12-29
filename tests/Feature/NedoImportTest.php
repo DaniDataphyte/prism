@@ -8,6 +8,7 @@ use App\Models\NedoPost;
 use App\Models\NedoSubmission;
 use App\Models\Project;
 use App\Models\User;
+use App\Services\NedoEvidence;
 use App\Services\NedoImport;
 use App\Services\ProjectRegistry;
 use Filament\Facades\Filament;
@@ -131,7 +132,7 @@ class NedoImportTest extends TestCase
             ->assertSee('Location unavailable')->assertSee('Ward name unavailable')->assertSee('1 of 1 questions answered')->assertSee('Irepodun · Ekiti')->assertSee('02:30')
             ->assertSee('Incident description')->assertSee('Read submission')->assertSee('width="75" height="75"', false);
         $incident = NedoSubmission::where('kind', 'incident')->where('project_id', $this->project->id)->sole();
-        $page->set('selected', [\App\Services\NedoEvidence::key($record, 0), \App\Services\NedoEvidence::key($incident)])->set('copy.headline', 'Voting update')->set('copy.caption', 'Observers have submitted reports.')
+        $page->set('selected', [NedoEvidence::key($record, 0), NedoEvidence::key($incident)])->set('copy.headline', 'Voting update')->set('copy.caption', 'Observers have submitted reports.')
             ->call('saveDraft')->assertHasNoErrors();
         $post = NedoPost::where('project_id', $this->project->id)->sole();
         $this->assertEqualsCanonicalizing([$record->id, $incident->id], $post->submission_ids);

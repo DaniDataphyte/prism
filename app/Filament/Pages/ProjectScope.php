@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Actions\EditProjectAi;
 use App\Filament\Actions\EditProjectSchedule;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -19,7 +20,7 @@ class ProjectScope extends Page
 
     protected function getHeaderActions(): array
     {
-        return [EditProjectSchedule::make(), \App\Filament\Actions\EditProjectAi::make()];
+        return [EditProjectSchedule::make(), EditProjectAi::make()];
     }
 
     protected function getViewData(): array
