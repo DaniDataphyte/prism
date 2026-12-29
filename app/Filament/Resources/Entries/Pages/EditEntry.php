@@ -26,6 +26,10 @@ class EditEntry extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('assessmentNotes')->label('AI assessment notes')
+                ->visible(fn () => $this->record->project->slug === 'security-observatory' && filled($this->record->ai_assessment))
+                ->modalContent(fn () => view('filament.partials.observatory-ai-notes', ['assessment' => $this->record->ai_assessment]))
+                ->modalSubmitAction(false),
             ReviewEvidence::edit($this->record),
             Action::make('source')->label('Open original')->link()->color('gray')->icon('heroicon-o-arrow-top-right-on-square')->url(fn () => $this->record->source_url)->openUrlInNewTab(),
             Action::make('approve')->authorize(fn () => auth()->user()->can('project-publish'))->visible(fn () => ! $this->record->primary_entry_id || ($this->record->project->reporting['unit'] ?? 'article') === 'article')->label('Approve & publish')->icon('heroicon-o-check')->extraAttributes(['class' => 'prism-review-approve'])->color('success')->requiresConfirmation()->modalDescription('Publish the saved editorial entry to CSV and API consumers.')->schema(fn () => ReviewEvidence::publication($this->record))->action(function (array $data) {

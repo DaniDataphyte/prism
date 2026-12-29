@@ -10,6 +10,13 @@ class AiConnection
 {
     public function draft(array $connection, string $instructions, string $input): array
     {
+        $result = $this->structured($connection, $instructions, $input);
+
+        return Validator::make($result, ['headline' => 'required|string|max:180', 'caption' => 'required|string|max:12000', 'card_summary' => 'sometimes|nullable|string|max:2000'])->validate();
+    }
+
+    public function structured(array $connection, string $instructions, string $input): array
+    {
         $client = Http::asJson()->acceptJson()->withoutRedirecting()->timeout(40);
         $provider = $connection['provider'];
         $model = $connection['model'];
@@ -45,8 +52,7 @@ class AiConnection
             throw new RuntimeException('Missing AI response.');
         }
         $text = preg_replace('/^\x60{3}(?:json)?\s*(.*?)\s*\x60{3}$/is', '$1', trim($text));
-        $result = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
 
-        return Validator::make($result, ['headline' => 'required|string|max:180', 'caption' => 'required|string|max:12000', 'card_summary' => 'sometimes|nullable|string|max:2000'])->validate();
+        return json_decode($text, true, flags: JSON_THROW_ON_ERROR);
     }
 }

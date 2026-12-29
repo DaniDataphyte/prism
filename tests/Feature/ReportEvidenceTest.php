@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Filament\Resources\Entries\Pages\EditEntry;
+use App\Models\PlatformAiSetting;
 use App\Models\User;
+use App\Services\AiConnection;
 use App\Services\ProjectRegistry;
 use App\Services\PublishedEntries;
 use App\Services\ReportEvidence;
@@ -18,6 +20,28 @@ use Tests\TestCase;
 class ReportEvidenceTest extends TestCase
 {
     use DatabaseTransactions;
+
+    public function test_ai_assessment_preserves_editorial_fields_and_skips_completed_work(): void
+    {
+        config(['editorial_ai.observatory_enabled' => true, 'editorial_ai.key' => 'test-key']);
+        PlatformAiSetting::activate(['provider' => 'openai', 'model' => 'test-model', 'key' => 'test-key']);
+        $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true));
+        $project->update(['ai_settings' => ['instructions' => 'Use the newsroom evidence policy.']]);
+        $source = $project->sources()->firstOrFail();
+        $raw = ['title' => 'Owerri crash follow-up', 'body' => 'Four people died. One person survived.'];
+        $entry = $project->entries()->create(['source_id' => $source->id, 'source_url' => $source->url, 'url_hash' => hash('sha256', $source->url), 'content_hash' => hash('sha256', 'sample'), 'config_version' => $project->config_version, 'title' => $raw['title'], 'raw_payload' => $raw, 'working_payload' => ['title' => 'Editor headline'], 'review_notes' => 'Follow-up verified', 'collected_at' => now()]);
+        $before = $entry->fresh()->only(['working_payload', 'status', 'review_notes', 'lock_version', 'incident_assessment']);
+        $this->mock(AiConnection::class)->shouldReceive('structured')->once()
+            ->withArgs(fn ($connection, $prompt, $input) => str_contains($prompt, 'newsroom evidence policy') && str_contains($input, 'Four people died'))
+            ->andReturn([$entry->id => ['notes' => 'Injury count not established.', 'passage' => 1]]);
+        foreach ([1, 2] as $attempt) {
+            $this->artisan('prism:assess-observatory', ['--entry' => $entry->id])->assertSuccessful();
+        }
+        $entry->refresh();
+        $this->assertSame($before, $entry->only(array_keys($before)));
+        $this->assertSame('Four people died.', $entry->ai_assessment['quote']);
+        $this->assertSame('test-model', $entry->ai_assessment['model']);
+    }
 
     public function test_split_incident_retains_report_without_first_incident_suggestions(): void
     {

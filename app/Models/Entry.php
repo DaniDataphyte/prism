@@ -13,13 +13,14 @@ class Entry extends Model
 
     protected function casts(): array
     {
-        return ['report_evidence' => 'array', 'published_evidence' => 'array', 'incident_assessment' => 'array', 'raw_payload' => 'array', 'working_payload' => 'array', 'published_payload' => 'array', 'article_published_at' => 'datetime', 'collected_at' => 'datetime', 'reviewed_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['ai_assessment' => 'array', 'report_evidence' => 'array', 'published_evidence' => 'array', 'incident_assessment' => 'array', 'raw_payload' => 'array', 'working_payload' => 'array', 'published_payload' => 'array', 'article_published_at' => 'datetime', 'collected_at' => 'datetime', 'reviewed_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     protected static function booted(): void
     {
         static::saving(function (self $entry) {
             if ($entry->isDirty('raw_payload') && $entry->project?->slug === 'security-observatory') {
+                $entry->ai_assessment = null;
                 app(IncidentAssessment::class)->apply($entry);
             }
         });

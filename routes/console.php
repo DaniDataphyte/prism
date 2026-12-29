@@ -14,3 +14,4 @@ Schedule::call(fn () => app(CollectionDispatcher::class)->tick())->name('prism:s
 Schedule::command('nedo:deliver')->everyMinute()->withoutOverlapping()->runInBackground();
 
 Schedule::command('prism:import-nedo --due')->everyMinute()->withoutOverlapping(60)->runInBackground();
+Schedule::command('prism:assess-observatory')->everyMinute()->when(fn () => config('editorial_ai.observatory_enabled'))->withoutOverlapping(15)->runInBackground();

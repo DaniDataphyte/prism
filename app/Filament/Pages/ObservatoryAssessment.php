@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Actions\EditProjectAi;
+use App\Models\PlatformAiSetting;
 use App\Services\EditorialAi;
 use Filament\Facades\Filament;
 use Filament\Pages\Page;
@@ -35,6 +36,6 @@ class ObservatoryAssessment extends Page
     {
         $guidance = EditorialAi::settings(Filament::getTenant()->fresh());
 
-        return ['guidance' => $guidance, 'version' => substr(hash('sha256', json_encode($guidance, JSON_THROW_ON_ERROR)), 0, 12)];
+        return ['active' => config('editorial_ai.observatory_enabled') && PlatformAiSetting::active(), 'latest' => Filament::getTenant()->entries()->whereNotNull('ai_assessment')->max('ai_assessment->assessed_at'), 'guidance' => $guidance, 'version' => substr(hash('sha256', json_encode($guidance, JSON_THROW_ON_ERROR)), 0, 12)];
     }
 }

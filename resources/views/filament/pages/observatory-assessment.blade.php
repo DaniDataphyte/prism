@@ -2,7 +2,7 @@
     <x-filament::section heading="Assessment status">
         <dl>
             <dt>Rule-based screening and assessment</dt><dd>Active</dd>
-            <dt>AI assessment of entries</dt><dd>Inactive — the Observatory has no connected AI assessment workflow.</dd>
+            <dt>AI assessment of entries</dt><dd>{{ $active ? 'Active' : 'Inactive' }}@if ($latest) · Last assessment {{ $latest }}@endif</dd>
             <dt>Project guidance version</dt><dd><code>{{ $version }}</code></dd>
         </dl>
     </x-filament::section>
