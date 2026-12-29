@@ -79,3 +79,5 @@ Verify archive access back to **1 February 2026** separately, whether using dire
 ## Project ownership
 
 Continue project-specific work in [PRISM — Nigeria Security Incident Monitor](codex://threads/01a284af-9ca6-72c0-8108-aff65398e998). At build handoff, scheduled collection was paused and two Punch samples awaited review. An isolated approved fixture passed the API and destination CSV preview. Production ingestion is pending. Route changes affecting multiple PRISM projects through Product Direction and Coordination.
+
+The [release acceptance tracker](release-acceptance.md) lists owners, dependencies and outstanding verification for incident assessment, backfill and data access.

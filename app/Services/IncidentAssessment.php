@@ -52,6 +52,22 @@ class IncidentAssessment
                 }
             }
         }
+        $observerRole = null;
+        $observerEvidence = null;
+        $observer = '(?:election|electoral|poll) (?:observers?|monitors?)';
+        $verb = '(?:attacks?|attacked|assaults?|assaulted|threatens?|threatened|intimidates?|intimidated|abducts?|abducted|kidnaps?|kidnapped|shoots?|shot|stabbed|beaten|killed)';
+        foreach (array_merge([$headline], array_slice($lead, 0, 2)) as $line) {
+            if (preg_match('/\b'.$observer.'\s+(?:witness(?:ed)?|saw|observed)\s+(?:an? |the )?(?:attack|assault|threat|shooting|intimidation|ballot snatching|(?:voters?|officials?) (?:being |getting )?(?:shot|stabbed|beaten|assaulted|killed))\b/i', $line)) {
+                $observerRole = 'Witness';
+            } elseif (preg_match('/\b(?:'.$verb.'\s+(?:an? |the )?'.$observer.'|(?:attacks?|threats?) (?:on|against|to) '.$observer.'|'.$observer.'\s+(?:(?:was|were|are) )?(?:attacked|assaulted|threatened|intimidated|abducted|kidnapped|shot|stabbed|beaten|killed))\b/i', $line)) {
+                $observerRole = 'Target';
+            } else {
+                continue;
+            }
+            $observerEvidence = $line;
+            $categories['political issue'] ??= $line;
+            break;
+        }
         $outside = match (true) {
             (bool) preg_match('/\b(?:endorse[sd]?|endorsement|presidential primaries|election timetable|re-election (?:bid|campaign)|vote target|election support accounts|governorship candidate|voters?. register)\b/i', $headline) && ! $categories => 'Routine electoral coverage',
             (bool) preg_match('/\b(?:risk of|risks of|high risk. of|avoid(?:ing)?|prevent(?:ing)?|guide to end)\b/i', $headline) && ! $categories => 'Prevention or risk commentary',
@@ -95,7 +111,7 @@ class IncidentAssessment
                 }
                 if (preg_match('/\b(?:ballot boxes?|polling (?:unit|station)|election officials?|voters at the polls)\b/i', $line)) {
                     $set('election_related', 'yes', $line);
-                    if (preg_match('/\b(?:shot|stabbed|beat|assaulted|killed)\b/i', $line)) {
+                    if ($this->reportsPhysicalForce($line)) {
                         $set('election_violence', 'yes', $line);
                     }
                 }
@@ -117,6 +133,12 @@ class IncidentAssessment
             }
             if (count($dates) === 1) {
                 $set('date', array_key_first($dates), reset($dates));
+            }
+            if ($observerEvidence !== null) {
+                $set('election_related', 'yes', $observerEvidence);
+                if ($this->reportsPhysicalForce($observerEvidence)) {
+                    $set('election_violence', 'yes', $observerEvidence);
+                }
             }
             foreach (['election_related', 'election_violence'] as $key) {
                 $draft[$key] ??= 'unclear';
@@ -149,7 +171,23 @@ class IncidentAssessment
             }
         }
         $entry->working_payload = ($entry->working_payload ?? []) + $draft;
-        $entry->incident_assessment = ['scope' => $scope, 'reason' => $outside, 'excerpt' => $headline, 'evidence' => $quotes, 'suggestions' => $draft];
+        $entry->incident_assessment = ['observer_role' => $observerRole, 'scope' => $scope, 'reason' => $outside, 'excerpt' => $headline, 'evidence' => $quotes, 'suggestions' => $draft];
+    }
+
+    private function reportsPhysicalForce(string $passage): bool
+    {
+        // Qualify each mention separately so a threat or denial does not establish force.
+        $clauses = preg_split('/[;.!?]|\bbut\b/i', $passage);
+        foreach ($clauses as $clause) {
+            if (preg_match('/\b(?:no|nobody|none|not|never|without|denied|would|could|might|fear(?:ed)?|threat(?:ened|s)?|if)\b/i', $clause)) {
+                continue;
+            }
+            if (preg_match('/\b(?:shot|stabbed|beaten|assaulted|killed|shooting)\b/i', $clause)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function applyRoundup(Entry $entry, array $lead): bool

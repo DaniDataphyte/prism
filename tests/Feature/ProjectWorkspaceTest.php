@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Filament\Pages\CollectionCoverage;
+use App\Filament\Pages\ObservatoryAssessment;
 use App\Filament\Pages\ProjectScope;
 use App\Filament\Resources\ApiCredentials\Pages\ListApiCredentials;
 use App\Filament\Resources\Entries\EntryResource;
@@ -154,6 +155,32 @@ class ProjectWorkspaceTest extends TestCase
             ->assertHasNoActionErrors();
         $this->assertSame(240, $this->first->fresh()->refresh_minutes);
         $this->assertSame(60, $this->second->fresh()->refresh_minutes);
+    }
+
+    public function test_edit_collection_keywords_applies_only_to_current_project(): void
+    {
+        $this->open($this->first);
+        Livewire::test(ProjectScope::class)->callAction('keywords', data: ['keywords' => ['ballot theft', 'observer']])
+            ->assertHasNoActionErrors();
+        $this->assertSame(['ballot theft', 'observer'], $this->first->fresh()->collection_keywords);
+        Livewire::test(ProjectScope::class)->callAction('keywords', data: ['keywords' => []])
+            ->assertHasNoActionErrors();
+        $this->assertSame([], $this->first->fresh()->collection_keywords);
+        $this->assertNull($this->second->fresh()->collection_keywords);
+    }
+
+    public function test_observatory_assessment_guidance_is_project_scoped_and_versioned(): void
+    {
+        $project = app(ProjectRegistry::class)->sync(json_decode(file_get_contents(base_path('projects/security-observatory.json')), true));
+        $url = '/admin/workspaces/security-observatory/ai-assessment';
+        $this->get($url)->assertOk()->assertSee('Worked examples')->assertSee('Owerri aircraft crash')->assertSee('Inactive');
+        $this->get('/admin/workspaces/security-observatory/project-scope')->assertOk()->assertSee($url, false);
+        $this->get('/admin/workspaces/'.$this->first->slug.'/ai-assessment')->assertForbidden();
+        $this->open($project);
+        $page = Livewire::test(ObservatoryAssessment::class);
+        $version = $page->viewData('version');
+        $page->callAction('aiSettings', data: ['context' => 'Local context', 'instructions' => 'Retain evidence', 'examples' => 'Incident example'])
+            ->assertHasNoActionErrors()->assertSee('Local context')->assertDontSee($version);
     }
 
     public function test_scope_page_changes_publication_start_and_refresh_interval(): void

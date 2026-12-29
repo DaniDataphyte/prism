@@ -8,6 +8,7 @@ use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\Exports;
 use App\Filament\Pages\NedoInbox;
 use App\Filament\Pages\NedoPosts;
+use App\Filament\Pages\ObservatoryAssessment;
 use App\Filament\Pages\ProjectReports;
 use App\Filament\Pages\ProjectScope;
 use App\Filament\Resources\ApiCredentials\ApiCredentialResource;
@@ -39,7 +40,7 @@ class ProjectPanelProvider extends AdminPanelProvider
             ->tenantMiddleware([NedoWorkspaceRoutes::class])
             ->searchableTenantMenu()
             ->resources([SourceRequestResource::class, EntryResource::class, SourceResource::class, CollectionRunResource::class, ApiCredentialResource::class])
-            ->pages([Dashboard::class, ProjectScope::class, Exports::class, CollectionCoverage::class, ProjectReports::class, NedoInbox::class, NedoPosts::class, BufferDeliveries::class])
+            ->pages([Dashboard::class, ProjectScope::class, ObservatoryAssessment::class, Exports::class, CollectionCoverage::class, ProjectReports::class, NedoInbox::class, NedoPosts::class, BufferDeliveries::class])
             ->widgets([Metrics::class, PendingEntries::class])
             ->navigation(function (NavigationBuilder $builder) {
                 if (Filament::getTenant()?->slug !== 'nedo-election-updates') {

@@ -40,6 +40,9 @@ class ProjectFieldForm
                 if ($project->slug === 'security-observatory') {
                     $component->helperText(function (?Entry $record) use ($field) {
                         $evidence = $record?->incident_assessment['evidence'][$field['key']] ?? null;
+                        if ($field['key'] === 'election_related' && ($role = $record?->incident_assessment['observer_role'] ?? null)) {
+                            return 'Reported observer role: '.$role.'. Source evidence: '.$evidence;
+                        }
                         if ($evidence) {
                             return 'Source evidence: '.$evidence;
                         }

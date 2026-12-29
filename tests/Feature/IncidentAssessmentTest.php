@@ -8,6 +8,34 @@ use Tests\TestCase;
 
 class IncidentAssessmentTest extends TestCase
 {
+    public function test_observer_target_and_witness_are_distinct(): void
+    {
+        foreach (['Election observers were threatened in Kano' => 'Target', 'Election monitors witnessed an attack on voters in Lagos' => 'Witness'] as $headline => $role) {
+            $entry = new Entry(['raw_payload' => ['title' => $headline], 'working_payload' => []]);
+            (new IncidentAssessment)->apply($entry);
+            $this->assertSame($role, $entry->incident_assessment['observer_role']);
+            $this->assertSame('yes', $entry->working_payload['election_related']);
+            $this->assertSame('unclear', $entry->working_payload['election_violence']);
+        }
+    }
+
+    public function test_observer_evidence_supports_role_and_physical_force_independently(): void
+    {
+        foreach ([
+            ['Election observers were threatened but nobody was shot in Kano', 'Target', 'unclear'],
+            ['Election observers were threatened but no one was shot in Kano', 'Target', 'unclear'],
+            ['Election observers were beaten in Kano', 'Target', 'yes'],
+            ['Election monitors saw voters being stabbed in Lagos', 'Witness', 'yes'],
+        ] as [$passage, $role, $violence]) {
+            $entry = new Entry(['raw_payload' => ['title' => 'Report from the polls', 'body' => $passage], 'working_payload' => []]);
+            (new IncidentAssessment)->apply($entry);
+            $this->assertSame($role, $entry->incident_assessment['observer_role']);
+            $this->assertSame($passage, $entry->incident_assessment['evidence']['election_related']);
+            $this->assertSame('yes', $entry->working_payload['election_related']);
+            $this->assertSame($violence, $entry->working_payload['election_violence']);
+        }
+    }
+
     public function test_suggestions_preserve_edits_dates_and_uncertain_casualties(): void
     {
         $text = 'The attack occurred in Kaduna State on December 15, 2026. At least four residents were killed.';

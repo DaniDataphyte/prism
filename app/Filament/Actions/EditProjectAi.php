@@ -13,12 +13,15 @@ class EditProjectAi
     {
         $project = Filament::getTenant();
 
-        return Action::make('aiSettings')->label('Project AI settings')
+        $observatory = $project->slug === 'security-observatory';
+
+        return Action::make('aiSettings')->label($observatory ? 'Edit guidance' : 'Project AI settings')
             ->authorize(fn () => auth()->user()->canCertifySources() && auth()->user()->canAccessTenant($project))
             ->fillForm(fn () => EditorialAi::settings($project))
             ->schema([
-                Textarea::make('instructions')->label('Editorial instructions')->rows(5)->maxLength(10000),
-                Textarea::make('examples')->label('Approved writing examples')->rows(4)->maxLength(10000),
+                Textarea::make('context')->label('Project context')->visible($observatory)->required($observatory)->rows(3)->maxLength(10000),
+                Textarea::make('instructions')->label($observatory ? 'Assessment instructions' : 'Editorial instructions')->required($observatory)->rows(5)->maxLength(10000),
+                Textarea::make('examples')->label($observatory ? 'Worked examples' : 'Approved writing examples')->required($observatory)->rows(4)->maxLength(10000),
             ])->action(fn (array $data) => $project->update(['ai_settings' => $data]));
     }
 }

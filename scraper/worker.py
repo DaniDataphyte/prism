@@ -120,8 +120,37 @@ class Collector:
         return self.robots[cache_key].can_fetch(USER_AGENT, url)
 
     def _relevant(self, text):
+        if (self.config.get('project_slug') == 'security-observatory'
+                and 'election' in self.config.get('keywords', [])
+                and re.search(r'\b(?:poll|electoral) (?:observers?|monitors?)\b', text, re.I)):
+            return True
         return not self.config.get('keywords') or any(
             re.search(r'\b' + re.escape(k) + r'\b', text, re.I) for k in self.config['keywords'])
+
+    def _incident_in_scope(self, title, lead):
+        if self.config.get('project_slug') != 'security-observatory':
+            return True
+
+        # Discovery is intentionally broad. Reject routine coverage using the subject
+        # of the headline, while retaining reports of harm at those same activities.
+        subject = title.casefold()
+        routine = (
+            re.search(r'\b(?:deportation list|deportation flights?)\b', subject)
+            or (re.search(r'\b(?:inec|electoral|election|presiding officers?)\b', subject)
+                and re.search(r'\b(?:training|train(?:s|ed)?|workshop)\b', subject))
+            or (re.search(r'\b(?:support|endorse(?:s|d|ment)?|rallies|backs?)\b', subject)
+                and re.search(r'\b(?:clergy|re-election|presidency|candidate|campaign)\b', subject))
+            or (re.search(r'\b(?:cuba[n]?|havana|washington|ukraine|kyiv)\b', subject)
+                and re.search(r'\b(?:protests?|airstrikes?|deportations?)\b', subject))
+        )
+        electoral = re.search(r'\b(?:elections?|electoral|polling|inec|campaign|ballots?|poll observers?|poll monitors?|re-election)\b', subject)
+        if not (routine or electoral):
+            return True
+
+        opening = title + ' ' + lead[:650]
+        local = re.search(r'\b(?:Nigeria|Abuja|Lagos|Owerri|Benue|Plateau|Borno|Kano|Kaduna|Abia|Adamawa|Akwa Ibom|Anambra|Bauchi|Bayelsa|Cross River|Delta State|Ebonyi|Edo|Ekiti|Enugu|Gombe|Imo|Jigawa|Katsina|Kebbi|Kogi|Kwara|Nasarawa|Niger State|Ogun|Ondo|Osun|Oyo|Rivers State|Sokoto|Taraba|Yobe|Zamfara|FCT)\b', opening, re.I)
+        harm = re.search(r'\b(?:killed|injured|wounded|stabbed|shot|shoot(?:s|ing)?|attack(?:s|ed)?|assault(?:s|ed)?|beat(?:en)?|threaten(?:s|ed)?|threats?|intimidat(?:ed|ion)|abduct(?:ed|ion)|kidnapped|bombed|set ablaze|snatch(?:ed|ing)|disrupted|stolen|clashes|crash|stampede)\b', opening, re.I)
+        return bool(local and harm)
 
     def _in_scope(self, date):
         cutoff = datetime.fromisoformat(self.config['starts_on']).replace(tzinfo=timezone.utc)
@@ -228,6 +257,9 @@ class Collector:
                 body = self._body(page, embedded=embedded)
                 item = {'source_url': url, 'title': title[:255], 'summary': description[:10000],
                         'body': body[:500000], 'author': text('creator', 'author')[:255], 'published_at': published.isoformat()}
+                if not self._incident_in_scope(title, (description[:300] + " " + body[:650]).strip()):
+                    skipped += 1
+                    continue
                 items.append(item | extra)
             except Exception as error:
                 errors.append({'url': url, 'error': str(error)[:500]})
@@ -320,7 +352,7 @@ class Collector:
                     raise ValueError('Article headline was not found')
                 extra = self._extra_fields(page)
                 body = self._body(page)
-                if not self._relevant(data['title'] + ' ' + body):
+                if not self._relevant(data['title'] + ' ' + body) or not self._incident_in_scope(data['title'], body):
                     skipped += 1
                     continue
                 items.append(data | {'body': body[:500000], 'published_at': published.isoformat(), 'source_url': url} | extra)

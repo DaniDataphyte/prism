@@ -11,6 +11,24 @@ class WorkerTests(unittest.TestCase):
         return {'allowed_hosts': ['example.com'], 'feed_url': 'https://example.com/feed/',
                 'starts_on': '2026-08-19', 'keywords': ['election'], 'limit': 1}
 
+    def test_observatory_skips_routine_coverage_but_keeps_incidents(self):
+        collector = Collector(dict(self.config(), project_slug='security-observatory'))
+        for headline in (
+            'US adds 15 Nigerians to deportation list, total hits 172',
+            'Cuban president leads protest as world leaders condemn US airstrikes',
+            'General Election: INEC Lagos commences training of supervisory presiding officers',
+            '2027: Okorocha advises South East clergy to support Tinubu to pave way for Igbo presidency',
+        ):
+            self.assertFalse(collector._incident_in_scope(headline, ''), headline)
+            self.assertTrue(Collector(self.config())._incident_in_scope(headline, ''))
+        for headline in ('Gunmen attack Benue commissioner, shoot sister',
+                         'Two officials abducted during INEC training in Lagos',
+                         'Election observers threatened in Kano',
+                         'Election observers witness an attack on voters in Lagos',
+                         'Election monitors saw voters being stabbed in Lagos',
+                         'Plateau road crash kills one, injures 17'):
+            self.assertTrue(collector._incident_in_scope(headline, ''), headline)
+
     def test_daily_window_uses_lagos_midnight_and_project_cutoff(self):
         c = Collector(dict(self.config(), target_day='2026-08-20'))
         self.assertFalse(c._in_scope(parse_date('2026-08-19T22:59:59Z')))

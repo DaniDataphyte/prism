@@ -19,6 +19,10 @@ class ScraperRunner
         $config = $source->configuration + ['limit' => config('prism.max_items_per_run')];
         $config['probe'] = $probe;
         $project = $source->project;
+        if ($project->collection_keywords !== null) {
+            $config['keywords'] = $project->collection_keywords;
+        }
+        $config['project_slug'] = $project->slug;
         $config['starts_on'] = $project->starts_on->toIso8601String();
         $config['ends_at'] = $project->coverage_ends_at?->toIso8601String();
         $timeout = (int) config('prism.worker_timeout');

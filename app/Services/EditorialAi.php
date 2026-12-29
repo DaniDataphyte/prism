@@ -14,6 +14,12 @@ class EditorialAi
 
     public static function settings(Project $project): array
     {
+        if ($project->slug === 'security-observatory') {
+            $defaults = config('observatory_guidance');
+
+            return array_replace($defaults, array_filter(array_intersect_key($project->ai_settings ?? [], $defaults), fn ($value) => filled($value)));
+        }
+
         return array_intersect_key($project->ai_settings ?? [], array_flip(['instructions', 'examples'])) + ['instructions' => $project->slug === 'nedo-election-updates' ? self::NEDO_GUIDANCE : '', 'examples' => ''];
     }
 
