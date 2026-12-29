@@ -1,0 +1,14 @@
+{
+    "schema_version": 1,
+    "slug": "nedo-election-updates",
+    "name": "NEDO Election Updates",
+    "description": "Review NEDO observer submissions for the selected reporting cycle and publish approved election updates.",
+    "starts_on": "2026-01-01",
+    "topics": [],
+    "keywords": [],
+    "sources": [],
+    "fields": [
+        {"key":"title","label":"Headline","type":"text","collect":true,"required_on_draft":true},
+        {"key":"published_at","label":"Publication time","type":"datetime","collect":true,"required_on_draft":true}
+    ]
+}

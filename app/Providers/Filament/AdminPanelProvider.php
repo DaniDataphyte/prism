@@ -36,7 +36,7 @@ class AdminPanelProvider extends PanelProvider
             ->sidebarCollapsibleOnDesktop(false)
             ->maxContentWidth('6xl')
             ->resources([ProjectResource::class])
-            ->pages([ManageUsers::class, ManageRoles::class, SourceLibraryPage::class])
+            ->pages([ManageUsers::class, ManageRoles::class, SourceLibraryPage::class, \App\Filament\Access\PlatformAi::class])
             ->homeUrl(fn () => ProjectResource::getUrl(panel: 'admin'));
     }
 

@@ -17,20 +17,29 @@
 
         <div class="prism-project-list" wire:loading.class="prism-project-list-loading" wire:target="search">
             @forelse($projects as $project)
-                <article class="prism-project-card" wire:key="project-{{ $project->id }}">
+                @php
+                    $isNedo = $project->slug === \App\Models\NedoSubmission::PROJECT;
+                    $active = $isNedo ? $nedoSetting?->scheduled : $project->is_active;
+                @endphp
+                <article class="prism-project-card"  wire:key="project-{{ $project->id }}">
                     <div class="prism-project-card-heading">
                         <span class="prism-project-card-icon"><img src="{{ $project->getFilamentAvatarUrl() }}" alt="" width="30" height="30"></span>
                         <div class="prism-project-card-title">
                             <h3><a href="{{ \App\Filament\Resources\Projects\ProjectResource::workspaceUrl($project) }}">{{ $project->name }}</a></h3>
-                            <p>Monitoring from {{ $project->starts_on->copy()->timezone(config('prism.display_timezone'))->format('j F Y') }}</p>
+                            <p>{{ $isNedo ? ($nedoSetting?->cycle_name ?? 'Select a reporting cycle') : 'Monitoring from '.$project->starts_on->copy()->timezone(config('prism.display_timezone'))->format('j F Y') }}</p>
                         </div>
-                        <span @class(['prism-project-status', 'prism-project-status-active' => $project->is_active])><span aria-hidden="true"></span>{{ $project->is_active ? 'Collecting' : 'Paused' }}</span>
+                        <span @class(['prism-project-status', 'prism-project-status-active' => $active])><span aria-hidden="true"></span>{{ $active ? 'Collecting' : 'Paused' }}</span>
                     </div>
                     <div class="prism-project-card-footer">
                         <dl class="prism-project-card-stats">
+                            @if ($isNedo)
+                                <div><dt>Submissions</dt><dd>{{ number_format($nedoSubmissions) }}</dd></div>
+                                <div><dt>Editorial posts</dt><dd>{{ number_format($nedoPosts) }}</dd></div>
+                            @else
                             <div><dt>Sources</dt><dd>{{ number_format($project->sources_count) }}</dd></div>
                             <div><dt>Entries</dt><dd>{{ number_format($project->entries_count) }}</dd></div>
                             <div><dt>Awaiting review</dt><dd @class(['prism-pending-count' => $project->pending_entries_count > 0])>{{ number_format($project->pending_entries_count) }}</dd></div>
+                            @endif
                         </dl>
                         <a class="prism-open-project" href="{{ \App\Filament\Resources\Projects\ProjectResource::workspaceUrl($project) }}" aria-label="Open project: {{ $project->name }}">Open project <x-filament::icon icon="heroicon-o-arrow-right" /></a>
                     </div>

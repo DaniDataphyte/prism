@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Resources\Entries\EntryResource;
+use App\Filament\Resources\Projects\ProjectResource;
 use App\Services\CollectionDispatcher;
 use Filament\Actions\Action;
 use Filament\Facades\Filament;
@@ -11,6 +12,13 @@ use Filament\Notifications\Notification;
 class Dashboard extends \Filament\Pages\Dashboard
 {
     protected static ?string $navigationLabel = 'Overview';
+
+    public function mount(): void
+    {
+        if (Filament::getTenant()?->slug === 'nedo-election-updates') {
+            $this->redirect(ProjectResource::workspaceUrl(Filament::getTenant()));
+        }
+    }
 
     public function getTitle(): string
     {

@@ -6,6 +6,7 @@ PRISM is the Platform for Review, Information Scraping and Monitoring. Use the c
 | --- | --- | --- |
 | 2027 Election Issues and Media Framing Monitor | Development pilot | [Brief and handoff](projects/election-issues-2027/README.md) |
 | Security Observatory | Development pilot | [Brief and field inventory](projects/security-observatory/README.md) |
+| NEDO Election Updates | Staging data in local pilot | [Editorial workflow and handoff](projects/nedo-election-updates/README.md) |
 
 ## Starting another project
 

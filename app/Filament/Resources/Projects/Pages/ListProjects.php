@@ -5,6 +5,9 @@ namespace App\Filament\Resources\Projects\Pages;
 use App\Filament\Actions\CreateProject;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Entry;
+use App\Models\NedoImportSetting;
+use App\Models\NedoPost;
+use App\Models\NedoSubmission;
 use App\Services\CollectionSettings;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -42,6 +45,9 @@ class ListProjects extends Page
     {
         return [
             CreateProject::action(),
+            Action::make('platformAi')->label('Platform AI settings')
+                ->visible(fn () => \App\Filament\Access\PlatformAi::canAccess())
+                ->url(fn () => \App\Filament\Access\PlatformAi::getUrl(panel: 'admin')),
             Action::make('collectionSettings')->label('Collection settings')
                 ->visible(fn () => auth()->user()?->role === 'admin')
                 ->fillForm(fn () => ['refresh_minutes' => CollectionSettings::interval()])
@@ -65,13 +71,19 @@ class ListProjects extends Page
 
     protected function getViewData(): array
     {
+        $projects = ProjectResource::getEloquentQuery()->withCount(['sources', 'entries'])
+            ->when(trim($this->search) !== '', fn ($query) => $query->where('name', 'like', '%'.trim($this->search).'%'))
+            ->orderBy('name')->paginate(12);
+        $nedo = $projects->firstWhere('slug', NedoSubmission::PROJECT);
+        $setting = $nedo ? NedoImportSetting::where('project_id', $nedo->id)->first() : null;
+
         return [
-            'projects' => ProjectResource::getEloquentQuery()
-                ->withCount(['sources', 'entries'])
-                ->when(trim($this->search) !== '', fn ($query) => $query->where('name', 'like', '%'.trim($this->search).'%'))
-                ->orderBy('name')->paginate(12),
+            'projects' => $projects,
+            'nedoSetting' => $setting,
+            'nedoSubmissions' => $setting ? NedoSubmission::where('project_id', $nedo->id)->where('cycle_id', $setting->cycle_id)->count() : 0,
+            'nedoPosts' => $nedo ? NedoPost::where('project_id', $nedo->id)->count() : 0,
             'projectCount' => auth()->user()->visibleProjects()->count(),
-            'activeCount' => auth()->user()->visibleProjects()->where('is_active', true)->count(),
+            'activeCount' => auth()->user()->visibleProjects()->where('slug', '!=', NedoSubmission::PROJECT)->where('is_active', true)->count() + NedoImportSetting::whereIn('project_id', auth()->user()->visibleProjects()->select('id'))->where('scheduled', true)->count(),
             'pendingCount' => Entry::whereIn('project_id', auth()->user()->visibleProjects()->select('id'))->where('status', 'pending')->count(),
         ];
     }

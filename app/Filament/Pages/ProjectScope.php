@@ -19,7 +19,7 @@ class ProjectScope extends Page
 
     protected function getHeaderActions(): array
     {
-        return [EditProjectSchedule::make()];
+        return [EditProjectSchedule::make(), \App\Filament\Actions\EditProjectAi::make()];
     }
 
     protected function getViewData(): array

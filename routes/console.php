@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::call(fn () => app(CollectionDispatcher::class)->tick())->name('prism:schedule')->everyMinute()->withoutOverlapping();
+
+Schedule::command('nedo:deliver')->everyMinute()->withoutOverlapping()->runInBackground();
+
+Schedule::command('prism:import-nedo --due')->everyMinute()->withoutOverlapping(60)->runInBackground();

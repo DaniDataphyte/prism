@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Projects;
 
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\NedoInbox;
+use App\Filament\Pages\NedoPosts;
 use App\Models\Project;
 use Filament\Resources\Resource;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +39,12 @@ class ProjectResource extends Resource
 
     public static function workspaceUrl(Project $project): string
     {
+        if ($project->slug === 'nedo-election-updates') {
+            $page = auth()->user()?->allowsProject($project, 'review') ? NedoInbox::class : NedoPosts::class;
+
+            return $page::getUrl(panel: 'project', tenant: $project);
+        }
+
         return Dashboard::getUrl(panel: 'project', tenant: $project);
     }
 
